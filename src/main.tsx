@@ -17,6 +17,8 @@ import ManajemenMahasiswa from "@/pages/Admin/ManajemenMahasiswa.tsx";
 import ManajemenDosen from "@/pages/Admin/ManajemenDosen.tsx";
 import LoginPage from "./pages/Login.tsx";
 import ManajamenTubes from "@/pages/Admin/ManajemenTubes.tsx";
+import { ProtectedRoute } from "./components/ProtectedRoutes.tsx";
+import { AuthProvider } from "./context/AuthContext.tsx";
 
 const router = createBrowserRouter([
   {
@@ -31,59 +33,47 @@ const router = createBrowserRouter([
         element: <App />,
       },
       {
-        path: "/admin",
+        element: <ProtectedRoute allowedRoles={["admin"]} />,
         children: [
           {
-            index: true,
-            element: <AdminDashboard />,
+            path: "/admin",
+            children: [
+              { index: true, element: <AdminDashboard /> },
+              { path: "manajemen-mahasiswa", element: <ManajemenMahasiswa /> },
+              { path: "manajemen-dosen", element: <ManajemenDosen /> },
+              { path: "manajemen-tubes", element: <ManajamenTubes /> },
+            ],
           },
-          {
-            path: "manajemen-mahasiswa",
-            element: <ManajemenMahasiswa />
-          },
-          {
-            path: "manajemen-dosen",
-            element: <ManajemenDosen />
-          },
-          {
-            path: "manajemen-tubes",
-            element: <ManajamenTubes />
-          }
-        ]
+        ],
       },
       {
-        path: "/mahasiswa",
+        element: <ProtectedRoute allowedRoles={["mahasiswa"]} />,
         children: [
           {
-            index: true,
-            element: <Mahasiswa />,
-          },
-          {
-            path: "MataKuliah",
-            element: <MataKuliah />,
-          },
-          {
-            path: "JadwalKuliah",
-            element: <JadwalKuliah />,
-          },
-          {
-            path: "TugasBesar",
+            path: "/mahasiswa",
             children: [
+              { index: true, element: <Mahasiswa /> },
+              { path: "mata-kuliah", element: <MataKuliah /> },
+              { path: "jadwal-kuliah", element: <JadwalKuliah /> },
               {
-                index: true,
-                element: <TugasBesar />,
-              },
-              {
-                path: "Jadwal",
-                element: <JadwalTugas />,
+                path: "tugas-besar",
+                children: [
+                  { index: true, element: <TugasBesar /> },
+                  { path: "jadwal", element: <JadwalTugas /> },
+                ],
               },
             ],
           },
         ],
       },
       {
-        path: "/dosen",
-        element: <Dosen />,
+        element: <ProtectedRoute allowedRoles={["dosen"]} />,
+        children: [
+          {
+            path: "/dosen",
+            element: <Dosen />,
+          },
+        ],
       },
     ],
   },
@@ -91,6 +81,8 @@ const router = createBrowserRouter([
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <RouterProvider router={router} />
+    <AuthProvider>
+      <RouterProvider router={router} />
+    </AuthProvider>
   </StrictMode>,
 );
