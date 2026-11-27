@@ -17,21 +17,26 @@ import ManajemenMahasiswa from "@/pages/Admin/ManajemenMahasiswa.tsx";
 import ManajemenDosen from "@/pages/Admin/ManajemenDosen.tsx";
 import LoginPage from "./pages/Login.tsx";
 import ManajamenTubes from "@/pages/Admin/ManajemenTubes.tsx";
-import { ProtectedRoute } from "./components/ProtectedRoutes.tsx";
+import { ProtectedRoute, PublicRoute } from "./components/ProtectedRoutes.tsx";
 import { AuthProvider } from "./context/AuthContext.tsx";
 
 const router = createBrowserRouter([
   {
-    path: "/login",
-    element: <LoginPage />,
-  },
-  {
-    element: <MainLayout />,
+    element: <PublicRoute />,
     children: [
       {
         path: "/",
         element: <App />,
       },
+      {
+        path: "/login",
+        element: <LoginPage />,
+      },
+    ],
+  },
+  {
+    element: <MainLayout />,
+    children: [
       {
         element: <ProtectedRoute allowedRoles={["admin"]} />,
         children: [
@@ -47,7 +52,7 @@ const router = createBrowserRouter([
         ],
       },
       {
-        element: <ProtectedRoute allowedRoles={["mahasiswa"]} />,
+        element: <ProtectedRoute allowedRoles={["student"]} />,
         children: [
           {
             path: "/mahasiswa",
@@ -67,7 +72,7 @@ const router = createBrowserRouter([
         ],
       },
       {
-        element: <ProtectedRoute allowedRoles={["dosen"]} />,
+        element: <ProtectedRoute allowedRoles={["lecturer"]} />,
         children: [
           {
             path: "/dosen",

@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from "react";
 
-export type Role = "admin" | "student" | "lecture";
+export type Role = "admin" | "student" | "lecturer";
 
 export interface User {
   id?: string;
@@ -20,7 +20,7 @@ interface AuthContextType {
   user: User | null;
   role: Role | null;
   isLoading: boolean;
-  refetchUser: () => Promise<void>;
+  refetchUser: () => Promise<User | null>;
   setUser: (user: User | null) => void;
 }
 
@@ -55,24 +55,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       const data = await response.json();
 
-      // Mapping role dari backend ("student", "teacher", "admin") ke frontend ("mahasiswa", "dosen", "admin")
+      // Mapping role dari backend ke frontend ("student", "lecturer", "admin")
       const roleMap: Record<string, Role> = {
-        student: "mahasiswa",
-        mahasiswa: "mahasiswa",
-        teacher: "dosen",
-        dosen: "dosen",
-        admin: "admin",
+        student: "student",
+        mahasiswa: "student",
+        teacher: "lecturer",
+        lecturer: "lecturer",
+        dosen: "lecturer",
+        admin: "admin"
       };
 
       const normalizedRole =
         roleMap[data.role?.toLowerCase()] || (data.role?.toLowerCase() as Role);
 
-      setUser({
+      const currUser: User = {
         ...data,
         role: normalizedRole,
-      });
+      };
+
+      setUser(currUser);
+      return currUser;
     } catch (error) {
-      console.error("Gagal mengambil data user:", error);
+      console.error("Failed to GET data user:", error);
       setUser(null);
     } finally {
       setIsLoading(false);

@@ -20,8 +20,8 @@ export default function LoginPage() {
     try {
       const response = await fetch("/api/auth/login", {
         headers: {
-          'Accept': 'application/json',
-          'Content-Type': 'application/json'
+          Accept: "application/json",
+          "Content-Type": "application/json",
         },
         method: "POST",
         body: JSON.stringify(credentials),
@@ -41,7 +41,17 @@ export default function LoginPage() {
       }
 
       await refetchUser();
-      navigate("/mahasiswa");
+      const loggedUser = await refetchUser();
+
+      if (loggedUser?.role === "student") {
+        navigate("/mahasiswa");
+      } else if (loggedUser?.role === "lecturer") {
+        navigate("/dosen");
+      } else if (loggedUser?.role === "admin") {
+        navigate("/admin");
+      } else {
+        navigate("/login");
+      }
     } catch (err: any) {
       setError(err.message);
     } finally {
