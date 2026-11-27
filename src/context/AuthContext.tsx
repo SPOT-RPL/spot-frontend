@@ -1,4 +1,4 @@
-import { getCookie } from "@/lib/cookies";
+import { deleteCookie, getCookie } from "@/lib/cookies";
 import {
   createContext,
   useContext,
@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useNavigate } from "react-router";
 
 export type Role = "admin" | "student" | "lecturer";
 
@@ -22,6 +23,7 @@ interface AuthContextType {
   isLoading: boolean;
   refetchUser: () => Promise<User | null>;
   setUser: (user: User | null) => void;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -29,6 +31,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const navigate = useNavigate();
 
   const fetchUser = async () => {
     const token = getCookie("accessToken");
@@ -62,7 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         teacher: "lecturer",
         lecturer: "lecturer",
         dosen: "lecturer",
-        admin: "admin"
+        admin: "admin",
       };
 
       const normalizedRole =
@@ -87,6 +90,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     fetchUser();
   }, []);
 
+  const logout = async () => {
+    try {
+      await fetch("/api/auth/logout");
+    } catch (err) {
+      console.error("Logout error: ", err);
+    } finally {
+      deleteCookie("accessToken");
+      deleteCookie("refreshToken");
+
+      setUser(null);
+      navigate("/login");
+    }
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -95,6 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isLoading,
         refetchUser: fetchUser,
         setUser,
+        logout,
       }}
     >
       {children}

@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { createBrowserRouter, RouterProvider } from "react-router";
+import { createBrowserRouter, Outlet, RouterProvider } from "react-router";
 import "./index.css";
 import App from "./App.tsx";
 
@@ -20,63 +20,79 @@ import ManajamenTubes from "@/pages/Admin/ManajemenTubes.tsx";
 import { ProtectedRoute, PublicRoute } from "./components/ProtectedRoutes.tsx";
 import { AuthProvider } from "./context/AuthContext.tsx";
 
+export function RootLayout() {
+  return (
+    <AuthProvider>
+      <Outlet />
+    </AuthProvider>
+  );
+}
+
 const router = createBrowserRouter([
   {
-    element: <PublicRoute />,
+    element: <RootLayout />,
     children: [
       {
-        path: "/",
-        element: <App />,
-      },
-      {
-        path: "/login",
-        element: <LoginPage />,
-      },
-    ],
-  },
-  {
-    element: <MainLayout />,
-    children: [
-      {
-        element: <ProtectedRoute allowedRoles={["admin"]} />,
+        element: <PublicRoute />,
         children: [
           {
-            path: "/admin",
-            children: [
-              { index: true, element: <AdminDashboard /> },
-              { path: "manajemen-mahasiswa", element: <ManajemenMahasiswa /> },
-              { path: "manajemen-dosen", element: <ManajemenDosen /> },
-              { path: "manajemen-tubes", element: <ManajamenTubes /> },
-            ],
+            path: "/",
+            element: <App />,
+          },
+          {
+            path: "/login",
+            element: <LoginPage />,
           },
         ],
       },
       {
-        element: <ProtectedRoute allowedRoles={["student"]} />,
+        element: <MainLayout />,
         children: [
           {
-            path: "/mahasiswa",
+            element: <ProtectedRoute allowedRoles={["admin"]} />,
             children: [
-              { index: true, element: <Mahasiswa /> },
-              { path: "mata-kuliah", element: <MataKuliah /> },
-              { path: "jadwal-kuliah", element: <JadwalKuliah /> },
               {
-                path: "tugas-besar",
+                path: "/admin",
                 children: [
-                  { index: true, element: <TugasBesar /> },
-                  { path: "jadwal", element: <JadwalTugas /> },
+                  { index: true, element: <AdminDashboard /> },
+                  {
+                    path: "manajemen-mahasiswa",
+                    element: <ManajemenMahasiswa />,
+                  },
+                  { path: "manajemen-dosen", element: <ManajemenDosen /> },
+                  { path: "manajemen-tubes", element: <ManajamenTubes /> },
                 ],
               },
             ],
           },
-        ],
-      },
-      {
-        element: <ProtectedRoute allowedRoles={["lecturer"]} />,
-        children: [
           {
-            path: "/dosen",
-            element: <Dosen />,
+            element: <ProtectedRoute allowedRoles={["student"]} />,
+            children: [
+              {
+                path: "/mahasiswa",
+                children: [
+                  { index: true, element: <Mahasiswa /> },
+                  { path: "mata-kuliah", element: <MataKuliah /> },
+                  { path: "jadwal-kuliah", element: <JadwalKuliah /> },
+                  {
+                    path: "tugas-besar",
+                    children: [
+                      { index: true, element: <TugasBesar /> },
+                      { path: "jadwal", element: <JadwalTugas /> },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+          {
+            element: <ProtectedRoute allowedRoles={["lecturer"]} />,
+            children: [
+              {
+                path: "/dosen",
+                element: <Dosen />,
+              },
+            ],
           },
         ],
       },
@@ -86,8 +102,6 @@ const router = createBrowserRouter([
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <AuthProvider>
-      <RouterProvider router={router} />
-    </AuthProvider>
+    <RouterProvider router={router} />
   </StrictMode>,
 );
