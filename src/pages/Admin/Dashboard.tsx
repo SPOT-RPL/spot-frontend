@@ -143,7 +143,7 @@ export default function Admin() {
           const IconComponent = card.icon;
           return (
             <Card key={index}>
-              <Card.Content>
+              <Card.Content className="p-3">
                 <div className="flex justify-between items-center w-full">
                   <span className="text-xs font-bold tracking-widest uppercase text-[#545454] ">
                     {card.title}
