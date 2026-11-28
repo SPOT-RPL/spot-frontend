@@ -1,45 +1,6 @@
 import { LoaderCircle } from "lucide-react"
-import {useEffect, useState, Fragment} from "react";
+import {useEffect, useState} from "react";
 import type { CardJadwal } from "@/types/cardJadwal.types.ts";
-
-const DUMMY_JADWAL: CardJadwal[] = [
-    {
-        title: "Manajemen Proyek",
-        participant: "Prof. Dr. Veronica Sri Moertini, Ir., M.T.",
-        startTime: "09:30",
-        endTime: "10:30",
-        day: "Senin",
-    },
-    {
-        title: "Manajemen Proyek",
-        participant: "Prof. Dr. Veronica Sri Moertini, Ir., M.T.",
-        startTime: "09:30",
-        endTime: "10:30",
-        day: "Senin",
-    },
-    {
-        title: "Manajemen Proyek",
-        participant: "Prof. Dr. Veronica Sri Moertini, Ir., M.T.",
-        startTime: "10:30",
-        endTime: "11:00",
-        day: "Senin",
-    },
-    {
-        title: "Rekayasa Perangkat Lunak",
-        participant: "Dr. Budi Santoso, M.Kom.",
-        startTime: "08:00",
-        endTime: "10:00",
-        day: "Selasa",
-        room: "Lab Komputer 3",
-    },
-    {
-        title: "Basis Data",
-        participant: "Ir. Hendra Wijaya, M.T.",
-        startTime: "10:30",
-        endTime: "12:00",
-        day: "Kamis",
-    },
-];
 const hours = [
     "06:00",
     "07:00",
@@ -91,7 +52,11 @@ export function Kalender({fetchSchedules}:KalenderProps){
 
         return (
             <div className="relative w-full max-h-[80vh] overflow-y-auto border border-[#E5E7EB] rounded-xl bg-white shadow-xs">
-
+                {isLoading && (
+                    <div className="absolute inset-0 bg-white/50 z-50 flex items-center justify-center backdrop-blur-[1px]">
+                        <LoaderCircle className="w-8 h-8 animate-spin text-blue-600"/>
+                    </div>
+                )}
                 {/* ── Sticky header ── */}
                 <div className="sticky top-0 z-10 grid grid-cols-[80px_repeat(5,1fr)] border-b border-[#E5E7EB]">
                     <div className="flex justify-center items-center text-xs py-3 border-r border-[#E5E7EB] bg-white">WIB</div>
@@ -133,7 +98,7 @@ export function Kalender({fetchSchedules}:KalenderProps){
 
                                 {hours.map((_, i) => (
                                     <div key={i} className="absolute w-full border-b border-[#E5E7EB]"
-                                         style={{ top: `${top}px`, height: `${rowHeight}px` }} />
+                                         style={{top: `${i * rowHeight}px`, height: `${rowHeight}px`,}} />
                                 ))}
 
                                 {scheduleData.map((schedule, i) => {

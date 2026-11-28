@@ -47,7 +47,7 @@ async function fetchJadwalKuliah(token:string): Promise<CardJadwal[]> {
 
 }
 export default function JadwalKuliah() {
-    const accessToken=""
+    const accessToken="eyJhbGciOiJIUzI1NiJ9.eyJ0eXBlIjoiYWNjZXNzIiwic3ViIjoiNWJhZDMxNzUtYjk3MS00ZTE2LTgyODEtYjQ4MWI1ZmU2OGQyIiwiaWF0IjoxNzk1ODg0NTkzLCJpc3MiOiJzcG90LWJhY2tlbmQiLCJhdWQiOiJzcG90LWZyb250ZW5kIiwiZXhwIjoxNzk1ODg1NDkzfQ.f3VaYsCgImU1Omk-eCPaPfAZhvk4b1iYJIm5lVZ4HAc";
     const loadJadwal = useCallback(
         () => fetchJadwalKuliah(accessToken),
         [accessToken],

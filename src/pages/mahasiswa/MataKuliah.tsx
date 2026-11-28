@@ -13,17 +13,23 @@ import {
 } from "@/components/ui/pagination.tsx";
 import {useEffect, useState} from "react";
 interface mataKuliahResponse{
+    kode_mk:string;
     nama_mk:string;
     kelas:{
+        id_kelas:number;
         nama_kelas:string;
     }[];
 }
 interface mataKuliahItem{
+    kode_mk:string;
     title:string;
-    classes:string[];
+    classes:{
+        id_kelas:number;
+        nama_kelas:string;
+    }[];
 }
 async function fetchMataKuliah(token:string){
-    const res=await fetch(`/api/mahasiswa/courses`, { headers: {
+    const res=await fetch(`/api/mahasiswa/courses?taken=true`, { headers: {
             Authorization: `Bearer ${token}`,
         },});
     if(!res.ok){
@@ -31,27 +37,39 @@ async function fetchMataKuliah(token:string){
     }
     const dataMatkul:mataKuliahResponse[]=await res.json();
     return dataMatkul.map((item)=>({
-        title:item.nama_mk,
-        classes:item.kelas.map((k)=>k.nama_kelas),
+        kode_mk: item.kode_mk,
+        title: item.nama_mk,
+        classes: item.kelas.map((kelas) => ({
+            id_kelas: kelas.id_kelas,
+            nama_kelas: kelas.nama_kelas,
+        })),
     }));
 }
-async function saveMataKuliah(npm:string, courses:{nama_mk:string, kelas:string}[]){
-    const res = await fetch(`/api/mahasiswa/courses`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ npm, courses }),
-    });
+async function saveMataKuliah(token:string, classIds:number[]){
+    const res = await fetch(`/api/mahasiswa/course-taken`, {
+        method:"POST",
+        headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify({classIds})
+    })
     if (!res.ok) {
         throw new Error(`Gagal menyimpan mata kuliah (${res.status})`);
     }
     return res.json();
 }
+
 export default function MataKuliah() {
-    const accessToken="eyJhbGciOiJIUzI1NiJ9.eyJ0eXBlIjoiYWNjZXNzIiwic3ViIjoiNWJhZDMxNzUtYjk3MS00ZTE2LTgyODEtYjQ4MWI1ZmU2OGQyIiwiaWF0IjoxNzk1Nzg5MTU5LCJpc3MiOiJzcG90LWJhY2tlbmQiLCJhdWQiOiJzcG90LWZyb250ZW5kIiwiZXhwIjoxNzk1NzkwMDU5fQ.TiGE-xhLWmHwKO7oupDJLD-zdAwYLscl6wMx9kEcT58"
+    const accessToken="";
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
     const [mataKuliah, setMataKuliah]=useState<mataKuliahItem[]>([]);
     const [selectedClasses, setSelectedClasses] = useState<Record<string, string>>({});
+    const [checkedCourses, setCheckedCourses] = useState<Record<string, boolean>>({});
+    const [isSaving, setIsSaving] = useState(false);
+    const [saveMessage, setSaveMessage] = useState<string | null>(null);
+    const [saveError, setSaveError] = useState<string | null>(null);
     useEffect(() => {
         if (!accessToken) return;
 
@@ -59,6 +77,32 @@ export default function MataKuliah() {
             .then(setMataKuliah)
             .catch(console.error);
     }, [accessToken]);
+
+    async function handleSave() {
+        const classIds = mataKuliah
+            .filter((item) => checkedCourses[item.kode_mk])
+            .map((item) => Number(selectedClasses[item.kode_mk]))
+            .filter(Number.isInteger);
+
+        if (classIds.length === 0) {
+            setSaveError("Pilih kelas dan centang mata kuliah yang ingin diambil.");
+            setSaveMessage(null);
+            return;
+        }
+
+        try {
+            setIsSaving(true);
+            setSaveError(null);
+            setSaveMessage(null);
+            const result = await saveMataKuliah(accessToken, classIds);
+            setSaveMessage(`${result.count} kelas berhasil disimpan.`);
+            setCheckedCourses({});
+        } catch (error) {
+            setSaveError(error instanceof Error ? error.message : "Gagal menyimpan mata kuliah.");
+        } finally {
+            setIsSaving(false);
+        }
+    }
 
     const totalMatkul=mataKuliah.length;
     const totalPages=Math.max(1, Math.ceil(totalMatkul/pageSize));
@@ -95,22 +139,27 @@ export default function MataKuliah() {
                             </TableHeader>
                             <TableBody>
                                 {paginatedMatkul.map((item, index) => {
-                                    const selectedClass = selectedClasses[item.title] ?? "";
+                                    const selectedClass = selectedClasses[item.kode_mk] ?? "";
+                                    const selectedClassName = item.classes.find(
+                                        (kelas) => String(kelas.id_kelas) === selectedClass,
+                                    )?.nama_kelas;
                                     return(
-                                        <TableRow key={index}>
+                                        <TableRow key={item.kode_mk}>
                                             <TableCell>{item.title}</TableCell>
                                             <TableCell>
                                                 <Select value={selectedClass} onValueChange={(value)=>{
                                                     if(value) {
-                                                        setSelectedClasses((prev)=>({...prev, [item.title]:value}))
+                                                        setSelectedClasses((prev)=>({...prev, [item.kode_mk]:value}))
                                                     }
                                                 }}>
                                                     <SelectTrigger className="w-20 mx-auto">
-                                                        <SelectValue/>
+                                                        <SelectValue placeholder="Pilih kelas">
+                                                            {selectedClassName ?? "Pilih kelas"}
+                                                        </SelectValue>
                                                     </SelectTrigger>
-                                                    <SelectContent align="start">
+                                                    <SelectContent align="start" className="w-20 min-w-0">
                                                         {item.classes.map((kelas)=>(
-                                                            <SelectItem key={kelas} value={kelas}>{kelas}</SelectItem>
+                                                            <SelectItem className="w-full px-3 py-2" key={kelas.id_kelas} value={String(kelas.id_kelas)}>{kelas.nama_kelas}</SelectItem>
                                                         ))}
                                                     </SelectContent>
                                                 </Select>
@@ -119,6 +168,8 @@ export default function MataKuliah() {
                                                 <input
                                                     type="checkbox"
                                                     disabled={!selectedClass}
+                                                    checked={checkedCourses[item.kode_mk]}
+                                                    onChange={(event)=>setCheckedCourses((prev)=>({...prev, [item.kode_mk]:event.target.checked}))}
                                                     className="size-4 accent-[#3B82F6] cursor-pointer disabled:cursor-not-allowed"
                                                 />
                                             </TableCell>
@@ -127,6 +178,19 @@ export default function MataKuliah() {
                                 })}
                             </TableBody>
                         </Table>
+
+                        <div className="flex items-center justify-end gap-3">
+                            {saveError && <span className="text-sm text-red-600">{saveError}</span>}
+                            {saveMessage && <span className="text-sm text-green-700">{saveMessage}</span>}
+                            <button
+                                type="button"
+                                onClick={handleSave}
+                                disabled={isSaving}
+                                className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                {isSaving ? "Menyimpan..." : "Simpan"}
+                            </button>
+                        </div>
 
                         <div className="flex items-center justify-between w-full">
                             <div className="flex items-center gap-2">
@@ -138,10 +202,10 @@ export default function MataKuliah() {
                                             setCurrentPage(1);
                                         }
                                     }}>
-                                        <SelectTrigger  className="w-20" id="totalRow">
+                                        <SelectTrigger className="w-15" id="totalRow">
                                             <SelectValue/>
                                         </SelectTrigger>
-                                        <SelectContent align="start">
+                                        <SelectContent align="start" className="w-20 min-w-0">
                                             <SelectGroup>
                                                 <SelectItem value="10">10</SelectItem>
                                                 <SelectItem value="15">15</SelectItem>

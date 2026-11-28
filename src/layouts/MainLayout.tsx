@@ -4,7 +4,7 @@ export default function MainLayout() {
   return (
     <div className="h-screen flex overflow-hidden">
       <Sidebar />
-      <main className="flex-1 min-w-0">
+      <main className="relative flex-1 min-w-0 min-h-0 overflow-y-auto">
         <Outlet />
       </main>
     </div>

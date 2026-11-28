@@ -68,7 +68,7 @@ async function fetchJadwalUjian(token:string):Promise<jadwalUjianItem[]> {
     }))
 }
 export default function JadwalUjian() {
-    const token=""
+    const token="";
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
     const [jadwal, setJadwal]=useState<jadwalUjianItem[]>([]);

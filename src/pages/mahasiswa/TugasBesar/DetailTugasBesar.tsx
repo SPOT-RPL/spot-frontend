@@ -1,10 +1,18 @@
 import {Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbSeparator, BreadcrumbList, BreadcrumbPage} from "@/components/ui/breadcrumb.tsx";
 import Card, {CardContent, CardFooter, CardHeader} from "@/components/ui/Card.tsx";
-import {Dot, Funnel, Search} from "lucide-react";
+import {Dot, Funnel, LoaderCircle, Plus, Search} from "lucide-react";
 import {Input} from "@/components/ui/input.tsx";
 import {Select, SelectTrigger, SelectValue} from "@/components/ui/select.tsx";
 import {useEffect, useState} from "react";
 import {useParams} from "react-router";
+import {
+    Pagination,
+    PaginationContent,
+    PaginationItem,
+    PaginationLink,
+    PaginationNext,
+    PaginationPrevious
+} from "@/components/ui/pagination.tsx";
 export default function DetailTugasBesar(){
     const statusStyle={
         Terjadwal:{
@@ -58,9 +66,21 @@ export default function DetailTugasBesar(){
                 };
             };
         };
-        kelompok:string[];
+        kelompok:kelompokResponse[];
     }
-
+    interface anggotaKelompokResponse{
+        npm_mahasiswa:string;
+        mahasiswa:{
+            pengguna:{
+                nama_lengkap: string;
+            }
+        }
+    }
+    interface kelompokResponse{
+        id_kelompok:number;
+        statusKelompok:"Terbuka"|"Kurang"|"Penuh";
+        anggotaKelompok:anggotaKelompokResponse[];
+    }
     const {projectId} = useParams();
     async function fetchDetailTubes(token:string, id:string):Promise<detailTubesResponse>{
         const res=await fetch(`/api/mahasiswa/projects/${id}`,
@@ -73,17 +93,54 @@ export default function DetailTugasBesar(){
         }
         return res.json();
     }
+    async function joinKelompok(token:string, groupId:number){
+        const res=await fetch(`/api/mahasiswa/group/${groupId}`,{
+            method:"POST",
+            headers: {
+                Authorization: `Bearer ${token}`,
+            }
+        })
+        if(!res.ok){
+            throw new Error(`gagal bergabung ke kelompok ${res.status}`);
+        }
+    }
     const [detailTubes, setDetail]=useState<detailTubesResponse|null>(null);
+    const [isLoading, setIsLoading] = useState(true);
+    const [joinGroup, setJoinGroup]=useState<number|null>(null);
+    async function handleJoinGroup(groupId:number){
+        try{
+            setJoinGroup(groupId);
+            await joinKelompok(accessToken, groupId);
+            const updatedDetail=await fetchDetailTubes(accessToken, projectId!)
+            setDetail(updatedDetail);
+        }
+        catch(error){
+            console.error(error);
+        }finally {
+            setJoinGroup(null);
+        }
+    }
     const accessToken="";
     useEffect(()=>{
         if (!accessToken || !projectId) return;
-        fetchDetailTubes(accessToken, projectId).then(setDetail).catch(console.error);
+        setIsLoading(true);
+        fetchDetailTubes(accessToken, projectId).then(setDetail).catch(console.error).finally(()=>setIsLoading(false));
     },[accessToken, projectId]);
+    const [currentPage, setCurrentPage] = useState(1);
+    if(isLoading){
+        return <main className="absolute inset-0 bg-white/50 z-50 flex items-center justify-center backdrop-blur-[1px]"><LoaderCircle className=""/></main>
+    }
     if (!detailTubes) {
-        return <main className="p-8">Memuat detail tugas besar...</main>;
+        return <main className="p-8">Detail tugas besar tidak ditemukan.</main>;
     }
     const {statusPendaftaran}=detailTubes;
     const statusConfig=statusStyle[statusPendaftaran];
+    const pageSize=6;
+    const totalGroups = detailTubes.kelompok.length;
+    const totalPages = Math.max(1, Math.ceil(totalGroups / pageSize));
+    const paginatedGroups = detailTubes.kelompok.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+    const awal = totalGroups === 0 ? 0 : (currentPage - 1) * pageSize + 1;
+    const akhir = Math.min(currentPage * pageSize, totalGroups);
     return(
         <main className="p-8 flex flex-col gap-8">
             {/*ringkasan info tubes*/}
@@ -114,11 +171,11 @@ export default function DetailTugasBesar(){
             {/*data kelompok*/}
             <section>
                 {/*search & filter*/}
-                <Card variant={"outline"}>
+                <Card variant={"none"}>
                     <CardHeader className="text-base flex justify-between items-center">
                         <div className="relative flex items-center gap-3">
                             <Search className="w-4 h-4 absolute left-1.5 "/>
-                            <Input type="search" className="pl-8 w-80 text-[#94A3B8] bg-white/75 border border-[#E2E8F0]" placeholder="Cari mata kuliah"/>
+                            <Input type="search" className="pl-8 w-80 text-[#94A3B8] bg-white/75 border border-[#E2E8F0]" placeholder="Cari kelompok atau mahasiswa"/>
                         </div>
                         <div className="ml-3">
                             <Select>
@@ -129,37 +186,61 @@ export default function DetailTugasBesar(){
                         </div>
                     </CardHeader>
                     <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <Card variant={"outline"} className="p-6 max-w-[365px]">
-                            <CardHeader className=" shrink-0 pb-2 flex justify-between items-center">
-                                <span className="font-semibold text-md text-lg">Kelompok 1</span>
-                                <span>(3/3 Anggota)</span>
-                            </CardHeader>
-                            <CardContent className="flex-1 min-h-0 h-auto flex flex-col gap-2 w-full h-full">
-                                <div className="shrink-0 bg-[#F9FAFB] border border-[#F3F4F6] rounded-lg px-3 py-2">
-                                    <div className="flex flex-col gap-1">
-                                        <span className="text-sm font-semibold capitalize">Kumara Ivan Anuraga</span>
-                                        <span className="text-xs font-regular text-[#9CA3AF] ">Ketua Kelompok</span>
-                                    </div>
-                                </div>
-                                <div className="bg-[#F9FAFB] border border-[#F3F4F6] rounded-lg px-3 py-2">
-                                    <div className="flex flex-col gap-1">
-                                        <span className="text-sm font-semibold capitalize">Kumara Ivan Anuraga</span>
-                                        <span className="text-xs font-regular text-[#9CA3AF] ">Ketua Kelompok</span>
-                                    </div>
-                                </div>
-                                <div className="bg-[#F9FAFB] border border-[#F3F4F6] rounded-lg px-3 py-2">
-                                    <div className="flex flex-col gap-1">
-                                        <span className="text-sm font-semibold capitalize">Kumara Ivan Anuraga</span>
-                                        <span className="text-xs font-regular text-[#9CA3AF] ">Ketua Kelompok</span>
-                                    </div>
-                                </div>
-                            </CardContent>
-                            <CardFooter className="mt-auto shrink-0 flex justify-between items-center w-full border-t border-[#F3F4F6]">
-                                <span className="text-[#9CA3AF] text-sm">Status kuota penuh</span>
-                                <span className={`font-semibold text-sm`}>Lengkap</span>
-                            </CardFooter>
-                        </Card>
+                        {paginatedGroups.map((data, index)=> {
+                            const emptySlot=Math.max(0, detailTubes.maksimal_kel-data.anggotaKelompok.length);
+                            const sisaSlot=data.anggotaKelompok.length===detailTubes.maksimal_kel?"status kuota penuh":`tersisa ${detailTubes.maksimal_kel-data.anggotaKelompok.length} slot anggota`;
+                            const statusKelompok = data.anggotaKelompok.length >= detailTubes.maksimal_kel ? "penuh" : data.anggotaKelompok.length > 0 ? "kurang" : "terbuka";
+                            const statusClass = statusKelompok === "terbuka" ? "text-[#4D77D7] bg-[#DCECF8]" : statusKelompok === "kurang" ? "text-[#92400E] bg-[#FFFBEB]" : "text-[#059669] bg-[#ECFDF5]";
+                            return(
+                                <Card key={data.id_kelompok} variant={"outline"} className="p-6 max-w-[365px]">
+                                    <CardHeader className=" shrink-0 pb-2 flex justify-between items-center">
+                                        <span className="font-semibold text-md text-lg">Kelompok {index + 1}</span>
+                                        <span className={`font-medium px-2 py-1 rounded-2xl text-xs ${statusClass}`}>{data.anggotaKelompok.length}/{detailTubes.maksimal_kel} Anggota</span>
+                                    </CardHeader>
+                                    <CardContent className="flex-1 min-h-0 h-auto flex flex-col gap-2 w-full h-full">
+                                        {data.anggotaKelompok.map((anggota, index) => (
+                                            <div key={index}
+                                                 className="shrink-0 bg-[#F9FAFB] border border-[#F3F4F6] rounded-lg px-3 py-2">
+                                                <div className="flex flex-col gap-1">
+                                                    <span className="text-sm font-semibold capitalize">{anggota.mahasiswa.pengguna.nama_lengkap}</span>
+                                                    <span className="text-xs font-regular text-[#9CA3AF] ">Ketua Kelompok</span>
+                                                </div>
+                                            </div>
+                                        ))}
+                                        {Array.from({ length: emptySlot }, (_, slotIndex) => (
+                                            <button
+                                                key={`${data.id_kelompok}-slot-${slotIndex}`}
+                                                type="button"
+                                                className="flex items-center gap-2 text-[#9CA3AF] font-medium justify-center text-sm border-2 border-dashed border-[#D1D5DB] p-2"
+                                                onClick={() => handleJoinGroup(data.id_kelompok)}
+                                            >
+                                                <Plus className="w-5 h-5"/>Masuk Kelompok
+                                            </button>
+                                        ))}
+                                    </CardContent>
+                                    <CardFooter
+                                        className="mt-auto shrink-0 flex justify-between items-center w-full border-t border-[#F3F4F6]">
+                                        <span className="text-[#9CA3AF] text-sm">{sisaSlot}</span>
+                                        <span className={`font-semibold text-sm bg-transparent ${statusClass}`}>{statusKelompok}</span>
+                                    </CardFooter>
+                                </Card>
+                            )
+                        })}
                     </CardContent>
+                    <div className="flex items-center justify-between w-full">
+                        <span className="text-sm">Menampilkan <span className="font-semibold">{awal}</span> dari <span className="font-semibold">{akhir}</span> kelompok</span>
+                        <Pagination className="w-fit mx-0">
+                            <PaginationContent>
+                                <PaginationItem>
+                                    <PaginationPrevious href="#" onClick={(e)=>{e.preventDefault(); setCurrentPage((p)=>Math.max(1,p-1))}} className={currentPage === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}/>
+                                </PaginationItem>
+                                {Array.from({length:totalPages}, (_, i)=>i+1).map((page)=>(
+                                    <PaginationItem key={page}><PaginationLink href="#" isActive={page===currentPage} onClick={(e)=>{e.preventDefault(); setCurrentPage(page)}} className="cursor-pointer">{page}</PaginationLink></PaginationItem>
+                                ))}
+                                <PaginationItem><PaginationNext href="#" onClick={(e)=>{e.preventDefault(); setCurrentPage((p)=>Math.min(totalPages, p+1))}} className={currentPage === totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}/></PaginationItem>
+                            </PaginationContent>
+                        </Pagination>
+                    </div>
                 </Card>
             </section>
         </main>

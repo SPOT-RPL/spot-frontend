@@ -74,7 +74,7 @@ export default function TugasBesar(){
         }))
     }
     const [tugasBesar, setTugasBesar] = useState<tugasItem[]>([]);
-    const accessToken = ""
+    const accessToken = "";
 
     useEffect(() => {
         if (!accessToken) return;
