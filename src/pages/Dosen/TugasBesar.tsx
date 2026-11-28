@@ -232,7 +232,7 @@ export default function DosenKelolaTubes() {
                   </Button>
                   <Button
                     variant="ghost"
-                    className="bg-gray-200/20 hover:bg-gray-300/30 w-full flex px-2.5 py-2 justify-between"
+                    className="bg-gray-200 hover:bg-gray-300/30 w-full flex px-2.5 py-2 justify-between"
                     onClick={() => {
                       setSelectedStatus("Terjadwal");
                       setCurrentPage(1);
