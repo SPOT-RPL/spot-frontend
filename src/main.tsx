@@ -17,6 +17,11 @@ import ManajemenMahasiswa from "@/pages/Admin/ManajemenMahasiswa.tsx";
 import ManajemenDosen from "@/pages/Admin/ManajemenDosen.tsx";
 import LoginPage from "./pages/Login.tsx";
 import ManajamenTubes from "@/pages/Admin/ManajemenTubes.tsx";
+import DosenTugasBesar from "@/pages/Dosen/TugasBesar.tsx";
+import TambahTubes from "@/pages/Dosen/TambahTubes.tsx";
+import DetailTubes from "@/pages/Dosen/DetailTubes.tsx";
+import JadwalUjian from "@/pages/Dosen/JadwalUjian.tsx";
+import TabContoh from "@/pages/Dosen/tab.tsx";
 
 const router = createBrowserRouter([
   {
@@ -39,7 +44,7 @@ const router = createBrowserRouter([
           },
           {
             path: "manajemen-mahasiswa",
-            element: <ManajemenMahasiswa />
+            element: <ManajemenMahasiswa />,
           },
           {
             path: "manajemen-dosen",
@@ -83,7 +88,37 @@ const router = createBrowserRouter([
       },
       {
         path: "/dosen",
-        element: <Dosen />,
+        children: [
+          {
+            index: true,
+            element: <Dosen />,
+          },
+          {
+            path: "TugasBesar",
+            children: [
+              {
+                index: true,
+                element: <DosenTugasBesar />,
+              },
+              {
+                path: "TambahTubes",
+                element: <TambahTubes />,
+              },
+              {
+                path: "DetailTubes/:id",
+                element: <DetailTubes/>
+              },
+            ],
+          },
+          {
+            path: "JadwalUjian",
+            element: <JadwalUjian/>
+          },
+        ],
+      },
+      {
+        path: "tab",
+        element: <TabContoh />
       },
     ],
   },
