@@ -1,73 +1,140 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { createBrowserRouter, RouterProvider } from "react-router";
+import { createBrowserRouter, Outlet, RouterProvider } from "react-router";
 import "./index.css";
 import App from "./App.tsx";
-import MainLayout from "./layouts/MainLayout.tsx";
-import Admin from "./pages/Admin.tsx";
-import Mahasiswa from "@/pages/mahasiswa/Mahasiswa.tsx";
-import Dosen from "@/pages/Dosen.tsx";
-import MataKuliah from "@/pages/mahasiswa/MataKuliah.tsx";
-import JadwalTugas from "@/pages/mahasiswa/JadwalTugas.tsx";
-import TugasBesar from "@/pages/mahasiswa/TugasBesar.tsx";
-import JadwalKuliah from "@/pages/mahasiswa/JadwalKuliah.tsx";
-import JadwalUjian from "@/pages/mahasiswa/JadwalUjian.tsx";
-import DetailTugasBesar from "@/pages/mahasiswa/TugasBesar/DetailTugasBesar.tsx";
+
+import MainLayout from "@/layouts/MainLayout.tsx";
+
+import AdminDashboard from "@/pages/Admin/Dashboard.tsx";
+import Mahasiswa from "@/pages/Mahasiswa.tsx";
+import Dosen from "@/pages/Dosen/Dosen.tsx";
+import MataKuliah from "@/pages/MataKuliah.tsx";
+import JadwalTugas from "@/pages/JadwalTugas.tsx";
+import TugasBesar from "@/pages/TugasBesar.tsx";
+import JadwalKuliah from "@/pages/JadwalKuliah.tsx";
+import ManajemenMahasiswa from "@/pages/Admin/ManajemenMahasiswa.tsx";
+import ManajemenDosen from "@/pages/Admin/ManajemenDosen.tsx";
+import LoginPage from "./pages/Login.tsx";
+import ManajamenTubes from "@/pages/Admin/ManajemenTubes.tsx";
+import DosenTugasBesar from "@/pages/Dosen/TugasBesar.tsx";
+import TambahTubes from "@/pages/Dosen/TambahTubes.tsx";
+import DetailTubes from "@/pages/Dosen/DetailTubes.tsx";
+import DosenJadwalUjian from "@/pages/Dosen/JadwalUjian.tsx";
+import TabContoh from "@/pages/Dosen/tab.tsx";
+import { ProtectedRoute, PublicRoute } from "./components/ProtectedRoutes.tsx";
+import { AuthProvider } from "./context/AuthContext.tsx";
+
+export function RootLayout() {
+  return (
+    <AuthProvider>
+      <Outlet />
+    </AuthProvider>
+  );
+}
 
 const router = createBrowserRouter([
   {
-    element: <MainLayout />,
+    element: <RootLayout />,
     children: [
       {
-        path: "/",
-        element: <App />,
-      },
-      {
-        path: "/admin",
-        element: <Admin />,
-      },
-      {
-        path: "/mahasiswa",
-        children:[
-              {
-                index:true,
-                element:<Mahasiswa/>
-              },
-              {
-                path:"MataKuliah",
-                element:<MataKuliah/>
-              },
+        element: <PublicRoute />,
+        children: [
           {
-            path:"JadwalKuliah",
-            element:<JadwalKuliah/>
+            path: "/",
+            element: <App />,
           },
           {
-            path:"JadwalUjian",
-            element:<JadwalUjian/>
+            path: "/login",
+            element: <LoginPage />,
           },
-              {
-                path:"TugasBesar",
-                children:[
-                  {
-                    index:true,
-                    element:<TugasBesar/>
-                  },
-                  {
-                    path:":projectId",
-                    element:<DetailTugasBesar/>
-                  },
-                  {
-                    path:"Jadwal",
-                    element:<JadwalTugas/>
-                  }
-                ]
-              }
-            ]
+        ],
       },
       {
-        path: "/dosen",
-        element: <Dosen/>,
-      }
+        element: <MainLayout />,
+        children: [
+          {
+            element: <ProtectedRoute allowedRoles={["admin"]} />,
+            children: [
+              {
+                path: "/admin",
+                children: [
+                  { index: true, element: <AdminDashboard /> },
+                  {
+                    path: "manajemen-mahasiswa",
+                    element: <ManajemenMahasiswa />,
+                  },
+                  { path: "manajemen-dosen", element: <ManajemenDosen /> },
+                  { path: "manajemen-tubes", element: <ManajamenTubes /> },
+                ],
+              },
+            ],
+          },
+          {
+            element: <ProtectedRoute allowedRoles={["student"]} />,
+            children: [
+              {
+                path: "/mahasiswa",
+                children: [
+                  { index: true, element: <Mahasiswa /> },
+                  { path: "mata-kuliah", element: <MataKuliah /> },
+                  { path: "jadwal-kuliah", element: <JadwalKuliah /> },
+                  {
+                    path: "tugas-besar",
+                    children: [
+                      { index: true, element: <TugasBesar /> },
+                      { path: "jadwal", element: <JadwalTugas /> },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+          {
+            element: <ProtectedRoute allowedRoles={["lecturer"]} />,
+            children: [
+              {
+                path: "/dosen",
+                children: [
+                  {
+                    index: true,
+                    element: <Dosen />,
+                  },
+                  {
+                    path: "tugas-besar",
+                    children: [
+                      {
+                        index: true,
+                        element: <DosenTugasBesar />,
+                      },
+                      {
+                        path: "tambah",
+                        element: <TambahTubes />,
+                      },
+                      {
+                        path: "details/:id",
+                        element: <DetailTubes />,
+                      },
+                    ],
+                  },
+                  // {
+                  //   path: "jadwal-mengajar",
+                  //   element:
+                  // },
+                  {
+                    path: "jadwal-ujian",
+                    element: <DosenJadwalUjian />,
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      {
+        path: "tab",
+        element: <TabContoh />,
+      },
     ],
   },
 ]);
