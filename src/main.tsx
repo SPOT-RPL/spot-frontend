@@ -8,7 +8,7 @@ import MainLayout from "@/layouts/MainLayout.tsx";
 
 import AdminDashboard from "@/pages/Admin/Dashboard.tsx";
 import Mahasiswa from "@/pages/Mahasiswa.tsx";
-import Dosen from "@/pages/Dosen.tsx";
+import Dosen from "@/pages/Dosen/Dosen.tsx";
 import MataKuliah from "@/pages/MataKuliah.tsx";
 import JadwalTugas from "@/pages/JadwalTugas.tsx";
 import TugasBesar from "@/pages/TugasBesar.tsx";
@@ -17,6 +17,11 @@ import ManajemenMahasiswa from "@/pages/Admin/ManajemenMahasiswa.tsx";
 import ManajemenDosen from "@/pages/Admin/ManajemenDosen.tsx";
 import LoginPage from "./pages/Login.tsx";
 import ManajamenTubes from "@/pages/Admin/ManajemenTubes.tsx";
+import DosenTugasBesar from "@/pages/Dosen/TugasBesar.tsx";
+import TambahTubes from "@/pages/Dosen/TambahTubes.tsx";
+import DetailTubes from "@/pages/Dosen/DetailTubes.tsx";
+import JadwalUjian from "@/pages/Dosen/JadwalUjian.tsx";
+import TabContoh from "@/pages/Dosen/tab.tsx";
 import { ProtectedRoute, PublicRoute } from "./components/ProtectedRoutes.tsx";
 import { AuthProvider } from "./context/AuthContext.tsx";
 
@@ -36,6 +41,12 @@ const router = createBrowserRouter([
         element: <PublicRoute />,
         children: [
           {
+            index: true,
+            element: <AdminDashboard />,
+          },
+          {
+            path: "manajemen-mahasiswa",
+            element: <ManajemenMahasiswa />,
             path: "/",
             element: <App />,
           },
@@ -95,6 +106,40 @@ const router = createBrowserRouter([
             ],
           },
         ],
+      },
+      {
+        path: "/dosen",
+        children: [
+          {
+            index: true,
+            element: <Dosen />,
+          },
+          {
+            path: "TugasBesar",
+            children: [
+              {
+                index: true,
+                element: <DosenTugasBesar />,
+              },
+              {
+                path: "TambahTubes",
+                element: <TambahTubes />,
+              },
+              {
+                path: "DetailTubes/:id",
+                element: <DetailTubes/>
+              },
+            ],
+          },
+          {
+            path: "JadwalUjian",
+            element: <JadwalUjian/>
+          },
+        ],
+      },
+      {
+        path: "tab",
+        element: <TabContoh />
       },
     ],
   },
