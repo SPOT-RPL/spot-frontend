@@ -27,7 +27,6 @@ import {
   Check,
   CheckIcon,
   Download,
-  File,
   FilePlus,
   FileText,
   Filter,

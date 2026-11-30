@@ -134,7 +134,7 @@ export default function DosenKelolaTubes() {
           variant="third"
           type="button"
           className="bg-[#4F75D9] text-white hover:bg-[#4166C5]"
-          onClick={() => navigate("/dosen/TugasBesar/TambahTubes")}
+          onClick={() => navigate("/dosen/tugas-besar/tambah")}
         >
           <PlusIcon size={4} /> Tambah Tugas Besar
         </Button>
@@ -320,7 +320,7 @@ export default function DosenKelolaTubes() {
                     variant="outline"
                     type="button"
                     onClick={() =>
-                      navigate(`/dosen/TugasBesar/DetailTubes/${tugas.id}`)
+                      navigate(`/dosen/tugas-besar/details/${tugas.id}`)
                     }
                     className="shrink-0 h-9 px-5 text-xs rounded-xl"
                   >
