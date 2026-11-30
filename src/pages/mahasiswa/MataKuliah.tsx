@@ -1,4 +1,4 @@
-import Card, {CardContent, CardHeader} from "@/components/ui/Card.tsx";
+import {Card, CardContent, CardHeader} from "@/components/ui/Card.tsx";
 import {Funnel, Search} from "lucide-react";
 import {Input} from "@/components/ui/input.tsx";
 import {Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select.tsx";

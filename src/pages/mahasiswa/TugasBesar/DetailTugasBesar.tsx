@@ -1,5 +1,5 @@
 import {Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbSeparator, BreadcrumbList, BreadcrumbPage} from "@/components/ui/breadcrumb.tsx";
-import Card, {CardContent, CardFooter, CardHeader} from "@/components/ui/Card.tsx";
+import {Card, CardContent, CardFooter, CardHeader} from "@/components/ui/Card.tsx";
 import {Dot, Funnel, LoaderCircle, Plus, Search} from "lucide-react";
 import {Input} from "@/components/ui/input.tsx";
 import {Select, SelectTrigger, SelectValue} from "@/components/ui/select.tsx";

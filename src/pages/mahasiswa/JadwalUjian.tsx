@@ -1,4 +1,4 @@
-import Card, {CardContent, CardHeader} from "@/components/ui/Card.tsx";
+import {Card, CardContent, CardHeader} from "@/components/ui/Card.tsx";
 import {Funnel, Search} from "lucide-react";
 import {Input} from "@/components/ui/input.tsx";
 import {Table, TableBody, TableHead, TableCell, TableRow, TableHeader} from "@/components/ui/table.tsx";
