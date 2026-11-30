@@ -88,7 +88,7 @@ const router = createBrowserRouter([
                   { path: "jadwal-kuliah", element: <MahasiswaJadwalKuliah /> },
                   { path: "jadwal-ujian", element: <MahasiswaJadwalUjian /> },
                   {
-                    path: "TugasBesar",
+                    path: "tugas-besar",
                     children: [
                       { index: true, element: <MahasiswaTugasBesar /> },
                       { path: "jadwal", element: <MahasiswaJadwalTugas /> },
