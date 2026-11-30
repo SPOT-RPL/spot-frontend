@@ -2,14 +2,12 @@ import {
   ArrowRight,
   CalendarCheck,
   CalendarSync,
-  CheckIcon,
   CircleUserIcon,
   PlusIcon,
   UserRoundPen,
   type LucideIcon,
 } from "lucide-react";
-import { useMemo } from "react";
-import { getCard } from "@/config/cardStat.config.ts";
+import { useEffect, useState } from "react";
 import Card from "@/components/card/Card";
 import {
   Table,
@@ -19,21 +17,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { Field, FieldGroup } from "@/components/ui/field";
+import { fetchStatistics } from "@/services/statisticService";
+import type { StatisticResponse } from "@/types/Admin/statistics";
+import { CARD_ITEMS } from "@/config/Admin/statisticConfig";
 
 type StatusPresentasi = "Terjadwal" | "Pendaftaran" | "Selesai" | "Batal";
 
@@ -54,6 +42,7 @@ interface Presentasi {
   status: StatusPresentasi;
 }
 
+// TODO: implement log activity sama backend (perlu di benerin dulu)
 const aktivitasData: Activity[] = [
   {
     icon: UserRoundPen,
@@ -121,8 +110,50 @@ const jadwalPresentasiData: Presentasi[] = [
 ];
 
 export default function Admin() {
-  const role = "Admin";
-  const cardConfig = useMemo(() => getCard(role), [role]);
+  const [statistic, setStatistic] = useState<StatisticResponse | null>(null);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const loadStatistic = async () => {
+      try {
+        const data = await fetchStatistics();
+        setStatistic(data);
+      } catch (err: any) {
+        setError(err instanceof Error ? err.message : "Gagal memuat data");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadStatistic();
+  }, []);
+
+  if (error) {
+    return <div className="text-red-500 text-sm">Error: {error}</div>;
+  }
+
+  const statusBadgeMapping = {
+    Terjadwal: {
+      badge: "blue",
+      dotColor: "bg-blue-800",
+    },
+    Pendaftaran: {
+      badge: "yellow",
+      dotColor: "bg-yellow-800",
+    },
+    Selesai: {
+      badge: "green",
+      dotColor: "bg-green-800",
+    },
+    Batal: {
+      badge: "red",
+      dotColor: "bg-red-800",
+    },
+  } satisfies Record<
+    StatusPresentasi,
+    { badge: BadgeVariant; dotColor: string }
+  >;
 
   return (
     <div className="px-8 py-12 w-full flex flex-col gap-6">
@@ -139,10 +170,11 @@ export default function Admin() {
       </header>
 
       <section className="w-full flex-1 min-h-0 overflow-hidden grid grid-cols-4 gap-6">
-        {cardConfig.cards.map((card, index) => {
+        {CARD_ITEMS.map((card) => {
           const IconComponent = card.icon;
+          const value = statistic ? statistic[card.key] : 0;
           return (
-            <Card key={index}>
+            <Card key={card.key}>
               <Card.Content className="p-3">
                 <div className="flex justify-between items-center w-full">
                   <span className="text-xs font-bold tracking-widest uppercase text-[#545454] ">
@@ -153,7 +185,11 @@ export default function Admin() {
                   </div>
                 </div>
                 <div className="text-5xl font-extrabold text-[#1E1E1E]">
-                  {card.statistic}
+                  {isLoading ? (
+                    <span className="inline-block w-16 h-12 bg-gray-200 animate-pulse rounded" />
+                  ) : (
+                    value
+                  )}
                 </div>
                 <div className="text-xs font-medium text-[#757575]">
                   {card.unit}
@@ -236,7 +272,14 @@ export default function Admin() {
                         <div>{jadwal.time}</div>
                       </TableCell>
                       <TableCell>
-                        <Badge variant={jadwal.status}>{jadwal.status}</Badge>
+                        <Badge
+                          variant={
+                            statusBadgeMapping[jadwal.status]?.badge ??
+                            "default"
+                          }
+                        >
+                          {jadwal.status}
+                        </Badge>
                       </TableCell>
                     </TableRow>
                   ))}

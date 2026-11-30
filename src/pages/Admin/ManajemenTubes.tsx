@@ -13,7 +13,36 @@ import {
 import { ArrowRight, Check, Filter, User, UserPlus } from "lucide-react";
 
 export default function ManajamenTubes() {
-  const MataKuliahData = [
+  const statusBadgeMapping = {
+    terjadwal: {
+      badge: "blue",
+      dotColor: "bg-blue-800",
+    },
+    pendaftaran: {
+      badge: "yellow",
+      dotColor: "bg-yellow-800",
+    },
+    selesai: {
+      badge: "green",
+      dotColor: "bg-green-800",
+    },
+    batal: {
+      badge: "red",
+      dotColor: "bg-red-800",
+    },
+  } as const;
+
+  type StatusType = keyof typeof statusBadgeMapping;
+
+  interface MataKuliahItem {
+    status: StatusType;
+    mataKuliah: string;
+    dosen: string;
+    description: string;
+    directTo: string;
+  }
+
+  const MataKuliahData: MataKuliahItem[]= [
     {
       status: "terjadwal",
       mataKuliah: "Rekayasa Perangkat Lunak",
@@ -39,25 +68,6 @@ export default function ManajamenTubes() {
       directTo: "",
     },
   ];
-
-  const statusBadgeMapping = {
-    terjadwal: {
-      badge: "blue",
-      dotColor: "bg-blue-800",
-    },
-    pendaftaran: {
-      badge: "yellow",
-      dotColor: "bg-yellow-800",
-    },
-    selesai: {
-      badge: "green",
-      dotColor: "bg-green-800",
-    },
-    bata: {
-      badge: "red",
-      dotColor: "bg-red-800",
-    },
-  };
 
   return (
     <div className="px-8 py-12 w-full flex-col gap-6">
@@ -160,11 +170,11 @@ export default function ManajamenTubes() {
           <Card variant="outline" className="h-80 p-6" key={idx}>
             <Card.Header className="justify-end">
               <Badge
-                variant={statusBadgeMapping[matkul.status].badge || "default"}
+                variant={statusBadgeMapping[matkul.status]?.badge || "default"}
                 className="text-xs font-semibold gap-1.25 capitalize"
               >
                 <div
-                  className={`w-1.25 h-1.25 rounded-xl ${statusBadgeMapping[matkul.status].dotColor}`}
+                  className={`w-1.25 h-1.25 rounded-xl ${statusBadgeMapping[matkul.status]?.dotColor}`}
                 ></div>
                 {matkul.status}
               </Badge>

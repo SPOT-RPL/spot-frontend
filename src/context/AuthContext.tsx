@@ -38,7 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!token) {
       setUser(null);
       setIsLoading(false);
-      return;
+      return null;
     }
 
     setIsLoading(true);
@@ -53,7 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (!response.ok) {
         setUser(null);
-        return;
+        return null;
       }
 
       const data = await response.json();
@@ -80,7 +80,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return currUser;
     } catch (error) {
       console.error("Failed to GET data user:", error);
+
       setUser(null);
+      return null;
     } finally {
       setIsLoading(false);
     }
