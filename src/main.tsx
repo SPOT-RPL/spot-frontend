@@ -20,7 +20,7 @@ import ManajamenTubes from "@/pages/Admin/ManajemenTubes.tsx";
 import DosenTugasBesar from "@/pages/Dosen/TugasBesar.tsx";
 import TambahTubes from "@/pages/Dosen/TambahTubes.tsx";
 import DetailTubes from "@/pages/Dosen/DetailTubes.tsx";
-import JadwalUjian from "@/pages/Dosen/JadwalUjian.tsx";
+import DosenJadwalUjian from "@/pages/Dosen/JadwalUjian.tsx";
 import TabContoh from "@/pages/Dosen/tab.tsx";
 import { ProtectedRoute, PublicRoute } from "./components/ProtectedRoutes.tsx";
 import { AuthProvider } from "./context/AuthContext.tsx";
@@ -41,12 +41,6 @@ const router = createBrowserRouter([
         element: <PublicRoute />,
         children: [
           {
-            index: true,
-            element: <AdminDashboard />,
-          },
-          {
-            path: "manajemen-mahasiswa",
-            element: <ManajemenMahasiswa />,
             path: "/",
             element: <App />,
           },
@@ -101,45 +95,45 @@ const router = createBrowserRouter([
             children: [
               {
                 path: "/dosen",
-                element: <Dosen />,
+                children: [
+                  {
+                    index: true,
+                    element: <Dosen />,
+                  },
+                  {
+                    path: "tugas-besar",
+                    children: [
+                      {
+                        index: true,
+                        element: <DosenTugasBesar />,
+                      },
+                      {
+                        path: "tambah",
+                        element: <TambahTubes />,
+                      },
+                      {
+                        path: "details/:id",
+                        element: <DetailTubes />,
+                      },
+                    ],
+                  },
+                  // {
+                  //   path: "jadwal-mengajar",
+                  //   element:
+                  // },
+                  {
+                    path: "jadwal-ujian",
+                    element: <DosenJadwalUjian />,
+                  },
+                ],
               },
             ],
-          },
-        ],
-      },
-      {
-        path: "/dosen",
-        children: [
-          {
-            index: true,
-            element: <Dosen />,
-          },
-          {
-            path: "TugasBesar",
-            children: [
-              {
-                index: true,
-                element: <DosenTugasBesar />,
-              },
-              {
-                path: "TambahTubes",
-                element: <TambahTubes />,
-              },
-              {
-                path: "DetailTubes/:id",
-                element: <DetailTubes/>
-              },
-            ],
-          },
-          {
-            path: "JadwalUjian",
-            element: <JadwalUjian/>
           },
         ],
       },
       {
         path: "tab",
-        element: <TabContoh />
+        element: <TabContoh />,
       },
     ],
   },
