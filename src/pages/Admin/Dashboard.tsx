@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/table";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { fetchStatistics } from "@/services/statisticService";
+import { fetchStatistics } from "@/services/Admin/statisticService";
 import type { StatisticResponse } from "@/types/Admin/statistics";
 import { CARD_ITEMS } from "@/config/Admin/statisticConfig";
 

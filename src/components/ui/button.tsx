@@ -1,4 +1,4 @@
-  import { Button as ButtonPrimitive } from "@base-ui/react/button";
+import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 
@@ -10,18 +10,17 @@ const buttonVariants = cva(
         primary: "bg-[#4D77D7] text-[#F1F5F9] hover:bg-[#4D77D7]/80",
         secondary:
           "bg-[#CBD5E1]/60 text-secondary-foreground hover:bg-[#CBD5E1]/30 aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
-        third:
-          "bg-[#F4D35E] text-secondary-foreground hover:bg-[#F4D35E]/80",
+        third: "bg-[#F4D35E] text-secondary-foreground hover:bg-[#F4D35E]/80",
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         outline:
           "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
-        ghost:
-          "aria-expanded:bg-muted aria-expanded:text-foreground",
+        ghost: "aria-expanded:bg-muted aria-expanded:text-foreground",
       },
       size: {
         default:
           "h-9 gap-1.5 px-4 py-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
+        icon: "size-9",
       },
     },
     defaultVariants: {
