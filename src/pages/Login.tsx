@@ -2,9 +2,11 @@ import { LoginForm } from "@/components/login-form";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { setCookie } from "@/lib/cookies";
+import { useAuth } from "@/context/AuthContext";
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const { refetchUser } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -18,8 +20,8 @@ export default function LoginPage() {
     try {
       const response = await fetch("/api/auth/login", {
         headers: {
-          'Accept': 'application/json',
-          'Content-Type': 'application/json'
+          Accept: "application/json",
+          "Content-Type": "application/json",
         },
         method: "POST",
         body: JSON.stringify(credentials),
@@ -36,9 +38,20 @@ export default function LoginPage() {
       }
       if (data.refreshToken) {
         setCookie("refreshToken", data.refreshToken, 24 * 60);
-      } 
+      }
 
-      navigate("/mahasiswa");
+      await refetchUser();
+      const loggedUser = await refetchUser();
+
+      if (loggedUser?.role === "student") {
+        navigate("/mahasiswa");
+      } else if (loggedUser?.role === "lecturer") {
+        navigate("/dosen");
+      } else if (loggedUser?.role === "admin") {
+        navigate("/admin");
+      } else {
+        navigate("/login");
+      }
     } catch (err: any) {
       setError(err.message);
     } finally {

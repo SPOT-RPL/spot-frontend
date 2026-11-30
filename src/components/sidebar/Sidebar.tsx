@@ -1,53 +1,74 @@
-import { GoSidebarCollapse } from "react-icons/go";
-import { useMemo, useState } from "react";
-import { getSidebarConfig } from "@/config/sidebar.config";
-import { SidebarGroup } from "./SidebarMenu";
-import { useLocation } from "react-router";
-import type { UserRole } from "@/types/sidebar.types";
+import { sidebarMenus } from "@/config/sidebar.config";
+import { useAuth } from "@/context/AuthContext";
+import { useState } from "react";
+import { LogOut, PanelRight } from "lucide-react";
+import { NavLink } from "react-router";
+
+import LogoSPOT from "@/assets/logo_spot.png";
 
 export default function Sidebar() {
-  const location = useLocation();
-  const role: UserRole = location.pathname.startsWith("/mahasiswa")
-    ? "Mahasiswa"
-    : location.pathname.startsWith("/dosen")
-      ? "Dosen"
-      : "Admin";
+  const { user, logout } = useAuth();
   const [open, setOpen] = useState(true);
-  const config = useMemo(() => getSidebarConfig(role), [role]);
+
+  // ambil semua roel
+  const menuItems = user?.role ? sidebarMenus[user.role] : [];
 
   return (
     <aside
-      className={`flex flex-col items-center gap-10 h-screen shrink-0 border-r-2 border-gray-200 bg-[#F4F6F8] transition-all duration-300 ease-in-out ${
-        open ? "w-64 px-4 py-6" : "w-20 px-2 py-6"
-      }`}
+      className={`flex flex-col h-screen bg-[#F4F6F8] border-r transition-all ${open ? "w-64 p-4" : "w-20 p-4 flex items-center"}`}
     >
-      <header className="flex items-center justify-between w-full gap-6 px-2 shrink-0">
-        {open && <h1 className="font-bold text-3xl">SPOT</h1>}
-        <button
-          className="bg-white rounded-full p-2 hover:bg-gray-100 transition-colors cursor-pointer"
-          onClick={() => setOpen((prev) => !prev)}
-          aria-label={open ? "Collapse sidebar" : "Expand sidebar"}
+      {/*header sidebar */}
+      <div className="flex items-center justify-between mb-6">
+        {open && (
+          <h1 className="font-bold text-2xl">
+            <img src={LogoSPOT} alt="SPOT" className="max-w-32"></img>
+          </h1>
+        )}
+        <div
+          onClick={() => setOpen(!open)}
+          className="cursor-pointer bg-white w-8 h-8 rounded-[12px] flex justify-center items-center p-1"
         >
-          <GoSidebarCollapse
-            className={`text-2xl font-medium text-gray-400 w-5 h-5 transition-transform duration-300 ease-in-out ${
-              open ? "rotate-180" : ""
-            }`}
-          />
-        </button>
-      </header>
-      <nav className="w-full flex-1 flex flex-col gap-6 px-2 overflow-y-auto overflow-x-hidden">
-        {config.groups.map((group, index) => {
-          const isLast = index === config.groups.length - 1;
+          <PanelRight className="w-4 h-4" />
+        </div>
+      </div>
+
+      {/* list menu */}
+      <nav className="flex flex-1 flex-col gap-1 overflow-y-auto">
+        <span className="text-xs font-semibold text-gray-400 mb-2 tracking-widest">
+          {open ? "UTAMA" : "•••"}
+        </span>
+        {menuItems.map((item) => {
+          const Icon = item.icon;
+          const isRoot =
+            item.path === "/admin" ||
+            item.path === "/dosen" ||
+            item.path === "/mahasiswa";
           return (
-            <div
-              key={group.groupLabel}
-              className={`w-full ${isLast ? "mt-auto" : ""}`}
+            <NavLink
+              key={item.path}
+              to={item.path}
+              end={isRoot}
+              className={({ isActive }) =>
+                `flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors ${isActive ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-900"}`
+              }
             >
-              <SidebarGroup group={group} open={open} />
-            </div>
+              <Icon className="w-5 h-5 shrink-0" />
+              {open && <span>{item.label}</span>}
+            </NavLink>
           );
         })}
       </nav>
+
+      {/* Footer */}
+      <div className="pt-4 border-t border-gray-200 mt-auto">
+        <div
+          onClick={logout}
+          className="w-full flex items-center gap-3 px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 rounded-xl transition-colors cursor-pointer"
+        >
+          <LogOut className="w-5 h-5 shrink-0" />
+          {open && <span>Keluar</span>}
+        </div>
+      </div>
     </aside>
   );
 }
