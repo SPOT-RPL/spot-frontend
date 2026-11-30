@@ -1,7 +1,7 @@
 import { Search, Dot, UserRound} from "lucide-react"
 import {Input} from "@/components/ui/input.tsx"
 import {Select, SelectTrigger, SelectValue} from "@/components/ui/select.tsx";
-import Card, {CardContent, CardDescription, CardFooter, CardHeader, CardTitle} from "@/components/ui/Card.tsx";
+import Card, {CardContent, CardDescription, CardFooter, CardHeader, CardTitle} from "@/components/card/Card.tsx";
 import {useEffect, useState} from "react";
 export default function TugasBesar(){
     const statusStyle={

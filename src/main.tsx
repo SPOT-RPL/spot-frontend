@@ -5,23 +5,30 @@ import "./index.css";
 import App from "./App.tsx";
 
 import MainLayout from "@/layouts/MainLayout.tsx";
-
-import AdminDashboard from "@/pages/Admin/Dashboard.tsx";
-import Mahasiswa from "@/pages/Mahasiswa.tsx";
-import Dosen from "@/pages/Dosen/Dosen.tsx";
-import MataKuliah from "@/pages/MataKuliah.tsx";
-import JadwalTugas from "@/pages/JadwalTugas.tsx";
-import TugasBesar from "@/pages/TugasBesar.tsx";
-import JadwalKuliah from "@/pages/JadwalKuliah.tsx";
-import ManajemenMahasiswa from "@/pages/Admin/ManajemenMahasiswa.tsx";
-import ManajemenDosen from "@/pages/Admin/ManajemenDosen.tsx";
 import LoginPage from "./pages/Login.tsx";
-import ManajamenTubes from "@/pages/Admin/ManajemenTubes.tsx";
-import DosenTugasBesar from "@/pages/Dosen/TugasBesar.tsx";
-import TambahTubes from "@/pages/Dosen/TambahTubes.tsx";
-import DetailTubes from "@/pages/Dosen/DetailTubes.tsx";
-import DosenJadwalUjian from "@/pages/Dosen/JadwalUjian.tsx";
 import TabContoh from "@/pages/Dosen/tab.tsx";
+
+// ADMIN PAGES
+import AdminDashboard from "@/pages/Admin/Dashboard.tsx";
+import AdminManajemenMahasiswa from "@/pages/Admin/ManajemenMahasiswa.tsx";
+import AdminManajemenDosen from "@/pages/Admin/ManajemenDosen.tsx";
+import AdminManajamenTubes from "@/pages/Admin/ManajemenTubes.tsx";
+
+// DOSEN PAGES
+import DosenDashboard from "@/pages/Dosen/Dosen.tsx";
+import DosenTugasBesar from "@/pages/Dosen/TugasBesar.tsx";
+import DosenTambahTubes from "@/pages/Dosen/TambahTubes.tsx";
+import DosenJadwalUjian from "@/pages/Dosen/JadwalUjian.tsx";
+import DosenDetailTubes from "@/pages/Dosen/DetailTubes.tsx";
+
+// MAHASISWA PAGES
+import MahasiswaDashboard from "@/pages/Mahasiswa/Mahasiswa.tsx";
+import MahasiswaMataKuliah from "@/pages/Mahasiswa/MataKuliah.tsx";
+import MahasiswaJadwalTugas from "@/pages/Mahasiswa/JadwalTugas.tsx";
+import MahasiswaTugasBesar from "@/pages/Mahasiswa/TugasBesar.tsx";
+import MahasiswaJadwalKuliah from "@/pages/Mahasiswa/JadwalKuliah.tsx";
+import MahasiswaJadwalUjian from "@/pages/Mahasiswa/JadwalUjian.tsx";
+
 import { ProtectedRoute, PublicRoute } from "./components/ProtectedRoutes.tsx";
 import { AuthProvider } from "./context/AuthContext.tsx";
 
@@ -62,10 +69,10 @@ const router = createBrowserRouter([
                   { index: true, element: <AdminDashboard /> },
                   {
                     path: "manajemen-mahasiswa",
-                    element: <ManajemenMahasiswa />,
+                    element: <AdminManajemenMahasiswa />,
                   },
-                  { path: "manajemen-dosen", element: <ManajemenDosen /> },
-                  { path: "manajemen-tubes", element: <ManajamenTubes /> },
+                  { path: "manajemen-dosen", element: <AdminManajemenDosen /> },
+                  { path: "manajemen-tubes", element: <AdminManajamenTubes /> },
                 ],
               },
             ],
@@ -74,16 +81,17 @@ const router = createBrowserRouter([
             element: <ProtectedRoute allowedRoles={["student"]} />,
             children: [
               {
-                path: "/mahasiswa",
+                path: "/Mahasiswa",
                 children: [
-                  { index: true, element: <Mahasiswa /> },
-                  { path: "mata-kuliah", element: <MataKuliah /> },
-                  { path: "jadwal-kuliah", element: <JadwalKuliah /> },
+                  { index: true, element: <MahasiswaDashboard /> },
+                  { path: "mata-kuliah", element: <MahasiswaMataKuliah /> },
+                  { path: "jadwal-kuliah", element: <MahasiswaJadwalKuliah /> },
+                  { path: "jadwal-ujian", element: <MahasiswaJadwalUjian /> },
                   {
                     path: "tugas-besar",
                     children: [
-                      { index: true, element: <TugasBesar /> },
-                      { path: "jadwal", element: <JadwalTugas /> },
+                      { index: true, element: <MahasiswaTugasBesar /> },
+                      { path: "jadwal", element: <MahasiswaJadwalTugas /> },
                     ],
                   },
                 ],
@@ -98,7 +106,7 @@ const router = createBrowserRouter([
                 children: [
                   {
                     index: true,
-                    element: <Dosen />,
+                    element: <DosenDashboard />,
                   },
                   {
                     path: "tugas-besar",
@@ -109,18 +117,14 @@ const router = createBrowserRouter([
                       },
                       {
                         path: "tambah",
-                        element: <TambahTubes />,
+                        element: <DosenTambahTubes />,
                       },
                       {
                         path: "details/:id",
-                        element: <DetailTubes />,
+                        element: <DosenDetailTubes />,
                       },
                     ],
                   },
-                  // {
-                  //   path: "jadwal-mengajar",
-                  //   element:
-                  // },
                   {
                     path: "jadwal-ujian",
                     element: <DosenJadwalUjian />,

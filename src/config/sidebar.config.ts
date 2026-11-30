@@ -43,6 +43,11 @@ export const sidebarMenus: Record<Role, NavItem[]> = {
       icon: CalendarClock,
     },
     {
+      label: "Jadwal Ujian",
+      path: "/mahasiswa/jadwal-ujian",
+      icon: CalendarClock,
+    },
+    {
       label: "Mata Kuliah",
       path: "/mahasiswa/mata-kuliah",
       icon: BookBookmark,
