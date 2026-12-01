@@ -58,10 +58,10 @@ export function Kalender({fetchSchedules}:KalenderProps){
                     </div>
                 )}
                 {/* ── Sticky header ── */}
-                <div className="sticky top-0 z-10 grid grid-cols-[80px_repeat(5,1fr)] border-b border-[#E5E7EB]">
+                <div className="sticky top-0 z-30 grid grid-cols-[80px_repeat(5,1fr)] border-b border-[#E5E7EB] bg-white">
                     <div className="flex justify-center items-center text-xs py-3 border-r border-[#E5E7EB] bg-white">WIB</div>
                     {days.map(day => (
-                        <div key={day} className={`text-center font-medium text-sm py-4 border-r last:border-r-0 ${day === todayDay ? "bg-[#3B82F6]/15 text-[#2563EB]" : "bg-white text-[#4B5563]"}`}>
+                        <div key={day} className={`text-center font-medium text-sm py-4 border-r last:border-r-0 ${day === todayDay ? "bg-[#EFF6FF] text-[#2563EB]" : "bg-white text-[#4B5563]"}`}>
                             {day}
                         </div>
                     ))}

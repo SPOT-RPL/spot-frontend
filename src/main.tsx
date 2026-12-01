@@ -20,6 +20,8 @@ import DosenTugasBesar from "@/pages/Dosen/TugasBesar.tsx";
 import DosenTambahTubes from "@/pages/Dosen/TambahTubes.tsx";
 import DosenJadwalUjian from "@/pages/Dosen/JadwalUjian.tsx";
 import DosenDetailTubes from "@/pages/Dosen/DetailTubes.tsx";
+import DosenJadwalKuliah from "@/pages/Dosen/JadwalKuliah.tsx"
+import DosenJadwalKelompok from "@/pages/Dosen/JadwalKelompok.tsx"
 
 // MAHASISWA PAGES
 import MahasiswaDashboard from "@/pages/Mahasiswa/Mahasiswa.tsx";
@@ -123,11 +125,19 @@ const router = createBrowserRouter([
                         path: "details/:id",
                         element: <DosenDetailTubes />,
                       },
+                      {
+                        path: "lihat-jadwal-kelompok",
+                        element: <DosenJadwalKelompok/>
+                      },
                     ],
                   },
                   {
                     path: "jadwal-ujian",
                     element: <DosenJadwalUjian />,
+                  },
+                  {
+                    path: "jadwal-kuliah",
+                    element: <DosenJadwalKuliah />,
                   },
                 ],
               },
