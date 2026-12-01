@@ -1,5 +1,5 @@
 import {Card, CardContent, CardHeader} from "@/components/card/Card.tsx";
-import {Funnel, Search} from "lucide-react";
+import {Check, Filter, Funnel, Search} from "lucide-react";
 import {Input} from "@/components/ui/input.tsx";
 import {Table, TableBody, TableHead, TableCell, TableRow, TableHeader} from "@/components/ui/table.tsx";
 import {
@@ -9,10 +9,19 @@ import {
     PaginationLink, PaginationNext,
     PaginationPrevious
 } from "@/components/ui/pagination";
+import {
+    Popover,
+    PopoverContent,
+    PopoverDescription,
+    PopoverHeader,
+    PopoverTitle,
+    PopoverTrigger,
+} from "@/components/ui/popover";
 import {Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select.tsx";
 import { useEffect, useState} from "react";
 import {Field, FieldLabel} from "@/components/ui/field.tsx";
 import {apiFetch} from "@/lib/apiFetch.ts";
+import {Button} from "@/components/ui/button.tsx";
 interface JadwalUjianRecord {
     tanggal: string;
     jam_mulai: string;
@@ -74,13 +83,19 @@ export default function JadwalUjian() {
     const [jadwal, setJadwal]=useState<jadwalUjianItem[]>([]);
     const [searchQuery, setSearchQuery] = useState("");
     const query=searchQuery.trim().toLocaleLowerCase("id-ID");
-    const filteredJadwal = jadwal.filter((item) =>
-        item.title.toLocaleLowerCase("id-ID").includes(query),
-    );
+    const [selectedStatus, setSelectedStatus]=useState("Semua Kelas");
+    const filteredJadwal = jadwal.filter((item) => {
+        const jadwalSearched=item.title.toLocaleLowerCase("id-ID").includes(query);
+        const statusSelected = selectedStatus=== "Semua Kelas" || item.class===selectedStatus;
+        return jadwalSearched && statusSelected;
+    });
+    const isSelectedA=selectedStatus==="A";
+    const isSelectedB=selectedStatus==="B";
+    const jumlahKlsA=jadwal.filter((item) => item.class==="A").length;
+    const jumlahKlsB=jadwal.filter((item) => item.class==="B").length;
     const totalSchedule=filteredJadwal.length;
     const totalPages=Math.max(1, Math.ceil(totalSchedule/pageSize));
     const paginatedJadwal=filteredJadwal.slice((currentPage-1)*pageSize,currentPage*pageSize);
-
     useEffect(()=>{
         fetchJadwalUjian().then(setJadwal).catch(console.error);
     },[]);
@@ -97,13 +112,107 @@ export default function JadwalUjian() {
                             <Search className="w-4 h-4 absolute left-1.5 "/>
                             <Input type="search" value={searchQuery} onChange={(event)=>{setSearchQuery(event.target.value); setCurrentPage(1)}} className="pl-8 w-80 text-[#94A3B8] bg-white/75 border border-[#E2E8F0]" placeholder="Cari mata kuliah"/>
                         </div>
-                        <div className="ml-3">
-                            <Select>
-                                <SelectTrigger icon={<Funnel className="w-4 h-4 text-black"/>} className="bg-[#CBD5E1]/60">
-                                    <SelectValue className="font-semibold text-[#1E1E1E]">Filter</SelectValue>
-                                </SelectTrigger>
-                            </Select>
-                        </div>
+                        <Popover>
+                            <PopoverTrigger
+                                render={
+                                    <Button variant="secondary">
+                    <span className="flex items-center text-[#1e1e1e] gap-2 font-bold">
+                      <Filter size={15} />
+                      Filter
+                    </span>
+                                    </Button>
+                                }
+                            />
+
+                            <PopoverContent align="end">
+                                <PopoverHeader className="flex flex-row justify-between items-center">
+                                    <div>
+                                        <PopoverTitle>Filter Status</PopoverTitle>
+                                        <PopoverDescription>
+                                            Pilih Kelas Mata Kuliah
+                                        </PopoverDescription>
+                                    </div>
+
+                                    <Button
+                                        variant="ghost"
+                                        className="font-bold text-xs text-[#4D77D7] uppercase tracking-widest"
+                                        onClick={() => {
+                                            setSelectedStatus("Semua Kelas");
+                                            setCurrentPage(1);
+                                        }}
+                                    >
+                                        RESET
+                                    </Button>
+                                </PopoverHeader>
+
+                                <div className="w-full bg-gray-200 h-px rounded-sm my-1"></div>
+                                <div className="flex w-full gap-0.5 flex-col">
+                                    <Button
+                                        variant="ghost"
+                                        className="bg-gray-200/50 w-full flex px-2.5 py-2 justify-between"
+                                        onClick={() => {
+                                            setSelectedStatus("Semua Kelas");
+                                            setCurrentPage(1);
+                                        }}
+                                    >
+                                        <div className="flex flex-row items-center gap-2">
+                                            <div className="w-2 h-2 rounded-sm bg-gray-400"></div>
+                                            <div className="font-semibold text-xs text-gray-900">
+                                                Semua Status
+                                            </div>
+                                        </div>
+                                    </Button>
+                                    <Button
+                                        variant="ghost"
+                                        className={`w-full flex justify-between px-2.5 py-2 ${
+                                            isSelectedA
+                                                ? "bg-[#EFF6FF] text-[#2563EB]"
+                                                : "bg-gray-200/20 hover:bg-gray-300/30"
+                                        }`}
+                                        onClick={() => {
+                                            setSelectedStatus("A");
+                                            setCurrentPage(1);
+                                        }}
+                                    >
+                                        <div className="flex flex-row items-center gap-2">
+                                            <div className="w-2 h-2 rounded-sm bg-yellow-400"></div>
+                                            <div className="font-semibold text-xs text-gray-700">
+                                                Kelas A
+                                            </div>
+                                            <div>
+                                                {isSelectedA && <Check size={16} className="text-[#2563EB]" />}
+                                            </div>
+                                        </div>
+                                        <div className="pr-1 text-gray-400">
+                                            {jumlahKlsA}
+                                        </div>
+                                    </Button>
+                                    <Button
+                                        variant="ghost"
+                                        className={`w-full flex justify-between px-2.5 py-2 ${
+                                            isSelectedB
+                                                ? "bg-[#EFF6FF] text-[#2563EB]"
+                                                : "bg-gray-200/20 hover:bg-gray-300/30"
+                                        }`}
+                                        onClick={() => {
+                                            setSelectedStatus("B");
+                                            setCurrentPage(1);
+                                        }}
+                                    >
+                                        <div className="flex flex-row items-center gap-2">
+                                            <div className="w-2 h-2 rounded-sm bg-blue-400"></div>
+                                            <div className="font-semibold text-xs text-gray-700">
+                                                Kelas B
+                                            </div>
+                                            <div>
+                                                {isSelectedB && <Check size={16} className="text-[#2563EB]" />}
+                                            </div>
+                                        </div>
+                                        <div className="pr-1 text-gray-400">{jumlahKlsB}</div>
+                                    </Button>
+                                </div>
+                            </PopoverContent>
+                        </Popover>
                     </CardHeader>
                     <CardContent className="flex flex-col gap-8">
                         <Table>

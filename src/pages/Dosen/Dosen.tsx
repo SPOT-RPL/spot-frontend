@@ -12,14 +12,9 @@ import {
   Database,
   Users,
 } from "lucide-react";
+import {useAuth} from "@/context/AuthContext.tsx";
 
-// Dummy data nnt hapus aja
-const dataDosen = [
-  {
-    id: 1,
-    name: "Vania Natali S.Kom., M.T.",
-  },
-];
+
 
 const jadwalPresentasi = [
   {
@@ -115,16 +110,14 @@ const aktivitasTerakhir = [
 export default function Dosen() {
   const role = "Dosen";
   const cardConfig = useMemo(() => getCard(role), [role]);
-
+  const {user}=useAuth();
   return (
     <div className="w-full min-w-0 px-4 py-5 md:px-6 md:py-6 flex flex-col gap-4">
       <header className="flex items-center justify-between w-full pt-2">
         <div className="flex flex-col gap-1">
-          {dataDosen.map((dosen) => (
-            <h1 key={dosen.id} className="text-3xl font-bold">
-              Welcome Back, {dosen.name} !
+            <h1 className="text-3xl font-bold">
+              Welcome Back, {user?.fullName} !
             </h1>
-          ))}
         </div>
       </header>
 

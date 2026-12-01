@@ -75,7 +75,9 @@ export default function TugasBesar(){
         }))
     }
     const [tugasBesar, setTugasBesar] = useState<tugasItem[]>([]);
-
+    const [searchQuery, setSearchQuery] = useState("");
+    const query=searchQuery.trim().toLocaleLowerCase("id-ID");
+    const filteredTubes=tugasBesar.filter((item)=>item.subject.toLocaleLowerCase("id-ID").includes(query));
     useEffect(() => {
         fetchTugasBesar()
             .then(setTugasBesar)
@@ -92,7 +94,7 @@ export default function TugasBesar(){
                 <div className="flex-1 flex gap-2">
                     <div className="relative flex items-center gap-3">
                         <Search className="w-5 h-5 absolute left-1.5 "/>
-                        <Input type="search" className="w-80 text-right text-[#94A3B8]" placeholder="Cari mata kuliah tugasmu"/>
+                        <Input type="search" value={searchQuery} onChange={(e)=>setSearchQuery(e.target.value)} className="w-80 text-right text-[#94A3B8]" placeholder="Cari mata kuliah tugasmu"/>
                     </div>
                     <div className="ml-3">
                         <Select>
@@ -104,7 +106,7 @@ export default function TugasBesar(){
                 </div>
             </header>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                {tugasBesar.map((data, index)=>{
+                {filteredTubes.map((data, index)=>{
                     const statusConfig=statusStyle[data.status]
                     return(
 

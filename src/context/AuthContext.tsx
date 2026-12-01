@@ -12,7 +12,7 @@ export type Role = "admin" | "student" | "lecturer";
 
 export interface User {
   id?: string;
-  name?: string;
+  fullName?: string;
   email?: string;
   role: Role;
 }
