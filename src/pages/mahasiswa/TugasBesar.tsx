@@ -1,8 +1,9 @@
 import { Search, Dot, UserRound} from "lucide-react"
 import {Input} from "@/components/ui/input.tsx"
 import {Select, SelectTrigger, SelectValue} from "@/components/ui/select.tsx";
-import Card, {CardContent, CardDescription, CardFooter, CardHeader, CardTitle} from "@/components/card/Card.tsx";
+import {Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle} from "@/components/card/Card.tsx";
 import {useEffect, useState} from "react";
+import {apiFetch} from "@/lib/apiFetch.ts";
 export default function TugasBesar(){
     const statusStyle={
         Terjadwal:{
@@ -56,33 +57,30 @@ export default function TugasBesar(){
         id:number;
         subject: string
         lecturer: string
+        deskripsi: string
         status: TugasStatus
     }
-    async function fetchTugasBesar(token:string):Promise<tugasItem[]>{
-        const res=await fetch(`/api/mahasiswa/projects`, { headers: {
-                Authorization: `Bearer ${token}`,
-            },})
+    async function fetchTugasBesar():Promise<tugasItem[]>{
+        const res=await apiFetch(`/api/student/projects`)
         if(!res.ok){
             throw new Error(`gagal memuat tugas besar ${res.status}`)
         }
         const dataTubes:TugasBesarResponse[]=await res.json()
         return dataTubes.map((item)=>({
             id: item.id_tubes,
-            subject: item.deskripsi,
+            subject: item.kelas.matakuliah.nama_mk,
+            deskripsi: item.deskripsi,
             lecturer: item.kelas.dosen.pengguna.nama_lengkap,
             status: item.statusPendaftaran,
         }))
     }
     const [tugasBesar, setTugasBesar] = useState<tugasItem[]>([]);
-    const accessToken = "";
 
     useEffect(() => {
-        if (!accessToken) return;
-
-        fetchTugasBesar(accessToken)
+        fetchTugasBesar()
             .then(setTugasBesar)
             .catch(console.error);
-    }, [accessToken]);
+    }, []);
 
     return(
         <div className="p-8 flex flex-col gap-8 w-full">
@@ -111,16 +109,16 @@ export default function TugasBesar(){
                     return(
 
                             <Card variant="outline" key={index}>
-                                <CardContent className="gap-2">
+                                <CardContent className="gap-2 p-4">
                                     <CardHeader>
                                         <CardTitle size="md">Semester Ganjil 2024/2025</CardTitle>
                                         <div className={`flex items-center px-2.5 py-0.5 rounded-2xl font-semibold text-sm ${statusConfig.bgStyle} ${statusConfig.dotStyle}`}><Dot className="w-7 h-7"/><span className={statusConfig.textStyle}>{statusConfig.label}</span></div>
                                     </CardHeader>
                                     <h3 className="text-2xl font-bold tracking-wide capitalize">{data.subject}</h3>
                                     <CardDescription className="flex items-center gap-2 font-medium text-[#757575] text-sm"><UserRound className="w-4 h-4"/>{data.lecturer}</CardDescription>
-                                    <CardDescription className="text-xs font-regular">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Suspendisse vehicula...</CardDescription>
+                                    <CardDescription className="text-xs font-regular">{data.deskripsi}</CardDescription>
                                 </CardContent>
-                                <CardFooter className="border-t border-[#F1F5F9]" text="Lihat Detail" to={`/mahasiswa/TugasBesar/${data.id}`}/>
+                                <CardFooter className="border-t border-[#F1F5F9]" text="Lihat Detail" to={`/Mahasiswa/tugas-besar/${data.id}`}/>
                             </Card>
                     )
                 })}

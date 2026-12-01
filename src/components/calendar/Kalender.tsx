@@ -17,7 +17,7 @@ const hours = [
     "18:00",
 ];
 const startHour = 6;
-const rowHeight = 160;
+const rowHeight = 90;
 interface KalenderProps {
     fetchSchedules: () => Promise<CardJadwal[]>;
 }
@@ -105,10 +105,11 @@ export function Kalender({fetchSchedules}:KalenderProps){
                                     const duplicateIndex = startTimeCount[schedule.startTime] ?? 0;
                                     startTimeCount[schedule.startTime] = duplicateIndex + 1;
                                     const top = timeToPixels(schedule.startTime) + duplicateIndex * 56;
+                                    const heightCard=timeToPixels(schedule.endTime)-timeToPixels(schedule.startTime)
                                     return (
                                         <div key={i}
                                              className="absolute left-1 right-1 z-10 flex flex-col justify-center gap-1 bg-white border-2 border-[#E5E7EB] rounded-xl p-3 hover:shadow-md transition overflow-hidden"
-                                             style={{ top: `${top}px`,
+                                             style={{ top: `${top}px`, height:`${heightCard}px`,
                                                  zIndex: 10 + duplicateIndex, }}>
                                             <h3 className="font-bold text-sm text-[#1F2937] leading-tight">{schedule.title}</h3>
                                             <p className="font-semibold text-xs text-[#4D77D7]">{schedule.participant}</p>

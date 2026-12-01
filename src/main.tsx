@@ -24,15 +24,16 @@ import DosenJadwalKuliah from "@/pages/Dosen/JadwalKuliah.tsx"
 import DosenJadwalKelompok from "@/pages/Dosen/JadwalKelompok.tsx"
 
 // MAHASISWA PAGES
-import MahasiswaDashboard from "@/pages/Mahasiswa/Mahasiswa.tsx";
-import MahasiswaMataKuliah from "@/pages/Mahasiswa/MataKuliah.tsx";
-import MahasiswaJadwalTugas from "@/pages/Mahasiswa/JadwalTugas.tsx";
-import MahasiswaTugasBesar from "@/pages/Mahasiswa/TugasBesar.tsx";
-import MahasiswaJadwalKuliah from "@/pages/Mahasiswa/JadwalKuliah.tsx";
-import MahasiswaJadwalUjian from "@/pages/Mahasiswa/JadwalUjian.tsx";
+import MahasiswaDashboard from "@/pages/mahasiswa/Mahasiswa.tsx";
+import MahasiswaMataKuliah from "@/pages/mahasiswa/MataKuliah.tsx";
+import MahasiswaJadwalTugas from "@/pages/mahasiswa/JadwalTugas.tsx";
+import MahasiswaTugasBesar from "@/pages/mahasiswa/TugasBesar.tsx";
+import MahasiswaJadwalKuliah from "@/pages/mahasiswa/JadwalKuliah.tsx";
+import MahasiswaJadwalUjian from "@/pages/mahasiswa/JadwalUjian.tsx";
 
 import { ProtectedRoute, PublicRoute } from "./components/ProtectedRoutes.tsx";
 import { AuthProvider } from "./context/AuthContext.tsx";
+import DetailTugasBesar from "@/pages/mahasiswa/TugasBesar/DetailTugasBesar.tsx";
 
 export function RootLayout() {
   return (
@@ -94,6 +95,7 @@ const router = createBrowserRouter([
                     children: [
                       { index: true, element: <MahasiswaTugasBesar /> },
                       { path: "jadwal", element: <MahasiswaJadwalTugas /> },
+                      {path:":projectId", element:<DetailTugasBesar/>},
                     ],
                   },
                 ],
