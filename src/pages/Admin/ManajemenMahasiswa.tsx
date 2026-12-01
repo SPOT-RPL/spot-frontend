@@ -1,3 +1,5 @@
+import { AccountStatusBadge } from "@/components/Admin/AccountStatusBadge";
+import { StatusFilterPopover } from "@/components/Admin/StatusFilterPopover";
 import Card from "@/components/card/Card";
 import { AnimatedFileUpload } from "@/components/ui/animated-file-upload";
 import { Button } from "@/components/ui/button";
@@ -15,14 +17,6 @@ import { Field, FieldGroup } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  Popover,
-  PopoverContent,
-  PopoverDescription,
-  PopoverHeader,
-  PopoverTitle,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import {
   Table,
   TableBody,
   TableCell,
@@ -31,34 +25,41 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { cn } from "@/lib/utils";
+import { useAdminUserTable } from "@/hooks/useAdminUserTable";
+import { formatTimestamp } from "@/lib/utils";
 import { fetchMahasiswa } from "@/services/Admin/mahasiswaService";
 import type { MahasiswaResponse } from "@/types/Admin/mahasiswa";
 import {
-  Check,
   CheckIcon,
   ChevronsUpDown,
   Download,
   FilePlus,
   FileText,
-  Filter,
   PlusIcon,
   Search,
   SquarePen,
   UserPlus,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+
+const getMahasiswaSearchFields = (mahasiswa: MahasiswaResponse) => [
+  mahasiswa.npm,
+];
 
 export default function ManajemenMahasiswa() {
   const [dataMahasiswa, setDataMahasiswa] = useState<MahasiswaResponse[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState("");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedStatus, setSelectedStatus] = useState("Semua Status");
-  const [sortField, setSortField] = useState<
-    "nama" | "email" | "waktu" | "status" | null
-  >(null);
-  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+
+  const {
+    searchQuery,
+    setSearchQuery,
+    selectedStatus,
+    setSelectedStatus,
+    statusCounts,
+    handleSort,
+    sortedUsers: sortedMahasiswa,
+  } = useAdminUserTable(dataMahasiswa, getMahasiswaSearchFields);
 
   useEffect(() => {
     const loadDataMahasiswa = async () => {
@@ -75,114 +76,6 @@ export default function ManajemenMahasiswa() {
 
     loadDataMahasiswa();
   }, []);
-
-  const jumlahSemua = dataMahasiswa.length;
-  const jumlahAktif = dataMahasiswa.filter(
-    (item) => item.status.toLowerCase() === "aktif",
-  ).length;
-  const jumlahTidakAktif = dataMahasiswa.filter(
-    (item) => item.status.toLowerCase() !== "aktif",
-  ).length;
-
-  const handleSort = (field: "nama" | "email" | "waktu" | "status") => {
-    if (sortField === field) {
-      setSortOrder(sortOrder === "asc" ? "desc" : "asc");
-    } else {
-      setSortField(field);
-      setSortOrder("asc");
-    }
-  };
-
-  const filteredMahasiswa = useMemo(() => {
-    return dataMahasiswa.filter((mahasiswa) => {
-      const query = searchQuery.toLowerCase().trim();
-      const matchesSearch =
-        !query ||
-        mahasiswa.nama_lengkap.toLowerCase().includes(query) ||
-        mahasiswa.email.toLowerCase().includes(query) ||
-        (mahasiswa.npm ? mahasiswa.npm.toLowerCase().includes(query) : false);
-
-      const matchesStatus =
-        selectedStatus === "Semua Status" ||
-        mahasiswa.status.toLowerCase() === selectedStatus.toLowerCase() ||
-        (selectedStatus === "Aktif" &&
-          (mahasiswa.status.toLowerCase() === "aktif" ||
-            mahasiswa.status.toLowerCase() === "active")) ||
-        (selectedStatus === "Tidak Aktif" &&
-          (mahasiswa.status.toLowerCase() === "tidak aktif" ||
-            mahasiswa.status.toLowerCase() === "inactive" ||
-            mahasiswa.status.toLowerCase() === "suspended"));
-
-      return matchesSearch && matchesStatus;
-    });
-  }, [dataMahasiswa, searchQuery, selectedStatus]);
-
-  const sortedMahasiswa = useMemo(() => {
-    if (!sortField) return filteredMahasiswa;
-
-    return [...filteredMahasiswa].sort((a, b) => {
-      let valA = "";
-      let valB = "";
-
-      if (sortField === "nama") {
-        valA = a.nama_lengkap.toLowerCase();
-        valB = b.nama_lengkap.toLowerCase();
-      } else if (sortField === "email") {
-        valA = a.email.toLowerCase();
-        valB = b.email.toLowerCase();
-      } else if (sortField === "waktu") {
-        valA = a.timeStamp || "";
-        valB = b.timeStamp || "";
-      } else if (sortField === "status") {
-        valA = a.status.toLowerCase();
-        valB = b.status.toLowerCase();
-      }
-
-      if (valA < valB) return sortOrder === "asc" ? -1 : 1;
-      if (valA > valB) return sortOrder === "asc" ? 1 : -1;
-      return 0;
-    });
-  }, [filteredMahasiswa, sortField, sortOrder]);
-
-  const formatTimestamp = (dateString?: string) => {
-    if (!dateString) return { date: "-", time: "" };
-    const d = new Date(dateString);
-    if (isNaN(d.getTime())) return { date: dateString, time: "" };
-
-    const day = String(d.getDate()).padStart(2, "0");
-    const month = String(d.getMonth() + 1).padStart(2, "0");
-    const year = d.getFullYear();
-    const hours = String(d.getHours()).padStart(2, "0");
-    const minutes = String(d.getMinutes()).padStart(2, "0");
-
-    return {
-      date: `${day}-${month}-${year},`,
-      time: `${hours}.${minutes}`,
-    };
-  };
-
-  const getStatusBadge = (status: string) => {
-    const s = (status || "").toLowerCase();
-    if (s === "aktif" || s === "active") {
-      return {
-        label: "Active",
-        className: "bg-[#ECFDF5] text-[#10B981] border-[#A7F3D0]",
-        dotClassName: "bg-[#10B981]",
-      };
-    }
-    if (s === "suspended") {
-      return {
-        label: "Suspended",
-        className: "bg-[#FEF2F2] text-[#EF4444] border-[#FECACA]",
-        dotClassName: "bg-[#EF4444]",
-      };
-    }
-    return {
-      label: "Inactive",
-      className: "bg-[#F1F5F9] text-[#64748B] border-[#CBD5E1]",
-      dotClassName: "bg-[#94A3B8]",
-    };
-  };
 
   return (
     <div className="px-8 py-12 w-full flex flex-col gap-6">
@@ -327,113 +220,12 @@ export default function ManajemenMahasiswa() {
               />
             </div>
 
-            <Popover>
-              <PopoverTrigger
-                render={
-                  <Button
-                    variant="secondary"
-                    className="h-9 px-4 rounded-xl flex items-center gap-2 border border-[#E2E8F0]"
-                  >
-                    <Filter size={16} className="text-[#1E293B]" />
-                    <span className="text-[#1E293B] font-bold text-xs">
-                      Filter
-                    </span>
-                  </Button>
-                }
-              />
-              <PopoverContent align="end">
-                <PopoverHeader className="flex flex-row justify-between items-center">
-                  <div>
-                    <PopoverTitle>Filter Status</PopoverTitle>
-                    <PopoverDescription>
-                      Pilih Status Mahasiswa
-                    </PopoverDescription>
-                  </div>
-                  <Button
-                    variant="ghost"
-                    onClick={() => setSelectedStatus("Semua Status")}
-                    className="font-bold text-xs text-[#4D77D7] uppercase tracking-widest"
-                  >
-                    RESET
-                  </Button>
-                </PopoverHeader>
-                <div className="w-full bg-gray-200 h-px rounded-sm my-1"></div>
-                <div className="flex w-full gap-0.5 flex-col">
-                  <Button
-                    variant="ghost"
-                    onClick={() => setSelectedStatus("Semua Status")}
-                    className={`${
-                      selectedStatus === "Semua Status"
-                        ? "bg-gray-200/50"
-                        : "bg-gray-200/20 hover:bg-gray-300/30"
-                    } w-full flex px-2.5 py-2 justify-between`}
-                  >
-                    <div className="flex flex-row items-center gap-2">
-                      <div className="w-2 h-2 rounded-sm bg-gray-400"></div>
-                      <div className="font-semibold text-xs text-gray-900">
-                        Semua Status
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs text-gray-400">
-                        {jumlahSemua}
-                      </span>
-                      {selectedStatus === "Semua Status" && (
-                        <Check size={16} color="#2563EB" />
-                      )}
-                    </div>
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    onClick={() => setSelectedStatus("Aktif")}
-                    className={`${
-                      selectedStatus === "Aktif"
-                        ? "bg-gray-200/50"
-                        : "bg-gray-200/20 hover:bg-gray-300/30"
-                    } w-full flex px-2.5 py-2 justify-between`}
-                  >
-                    <div className="flex flex-row items-center gap-2">
-                      <div className="w-2 h-2 rounded-sm bg-green-500"></div>
-                      <div className="font-semibold text-xs text-gray-700">
-                        Aktif
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs text-gray-400">
-                        {jumlahAktif}
-                      </span>
-                      {selectedStatus === "Aktif" && (
-                        <Check size={16} color="#2563EB" />
-                      )}
-                    </div>
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    onClick={() => setSelectedStatus("Tidak Aktif")}
-                    className={`${
-                      selectedStatus === "Tidak Aktif"
-                        ? "bg-gray-200/50"
-                        : "bg-gray-200/20 hover:bg-gray-300/30"
-                    } w-full flex px-2.5 py-2 justify-between`}
-                  >
-                    <div className="flex flex-row items-center gap-2">
-                      <div className="w-2 h-2 rounded-sm bg-red-500"></div>
-                      <div className="font-semibold text-xs text-gray-700">
-                        Tidak Aktif
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs text-gray-400">
-                        {jumlahTidakAktif}
-                      </span>
-                      {selectedStatus === "Tidak Aktif" && (
-                        <Check size={16} color="#2563EB" />
-                      )}
-                    </div>
-                  </Button>
-                </div>
-              </PopoverContent>
-            </Popover>
+            <StatusFilterPopover
+              selectedStatus={selectedStatus}
+              onSelectStatus={setSelectedStatus}
+              counts={statusCounts}
+              description="Pilih Status Mahasiswa"
+            />
           </Card.Header>
 
           <Card.Content>
@@ -520,7 +312,6 @@ export default function ManajemenMahasiswa() {
                   ) : (
                     sortedMahasiswa.map((mahasiswa) => {
                       const formatted = formatTimestamp(mahasiswa.timeStamp);
-                      const badge = getStatusBadge(mahasiswa.status);
 
                       return (
                         <TableRow
@@ -541,20 +332,7 @@ export default function ManajemenMahasiswa() {
                           </TableCell>
                           <TableCell className="py-5 px-6 text-center">
                             <div className="flex justify-center">
-                              <span
-                                className={cn(
-                                  "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border",
-                                  badge.className,
-                                )}
-                              >
-                                <span
-                                  className={cn(
-                                    "w-1.5 h-1.5 rounded-full",
-                                    badge.dotClassName,
-                                  )}
-                                />
-                                {badge.label}
-                              </span>
+                              <AccountStatusBadge status={mahasiswa.status} />
                             </div>
                           </TableCell>
                           <TableCell className="py-5 px-6 text-center">
