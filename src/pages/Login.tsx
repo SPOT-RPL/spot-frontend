@@ -40,7 +40,6 @@ export default function LoginPage() {
         setCookie("refreshToken", data.refreshToken, 24 * 60);
       }
 
-      await refetchUser();
       const loggedUser = await refetchUser();
 
       if (loggedUser?.role === "student") {

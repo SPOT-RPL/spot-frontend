@@ -62,7 +62,7 @@ export const sidebarMenus: Record<Role, NavItem[]> = {
     },
     {
       label: "Jadwal Mengajar",
-      path: "/dosen/jadwal-mengajar",
+      path: "/dosen/jadwal-kuliah",
       icon: CalendarClock,
     },
     {

@@ -1,6 +1,7 @@
 import {Kalender} from "@/components/calendar/Kalender.tsx";
 import {useCallback} from "react";
 import type {hariKuliah, CardJadwal} from "@/types/cardJadwal.types.ts";
+import {apiFetch} from "@/lib/apiFetch.ts";
 interface jadwalKuliahResponse{
     kelas:{
         matakuliah:{
@@ -15,9 +16,9 @@ interface jadwalKuliahResponse{
             hari: hariKuliah;
             jam_mulai:string;
             jam_akhir:string;
-            ruangan:{
-                nama_ruangan:string;
-            };
+            // ruangan:{
+            //     nama_ruangan:string;
+            // };
         }[];
     }
 }
@@ -27,11 +28,8 @@ function formatTime(isoString: string):string{
     const minute = String(date.getMinutes()).padStart(2, "0");
     return `${hours}:${minute}`;
 }
-async function fetchJadwalKuliah(token:string): Promise<CardJadwal[]> {
-    const res=await fetch(
-        `/api/mahasiswa/class-schedules`, { headers: {
-                Authorization: `Bearer ${token}`,
-            },});
+async function fetchJadwalKuliah(): Promise<CardJadwal[]> {
+    const res=await apiFetch("/api/student/class-schedules")
     if(!res.ok){
         throw new Error(`gagal memuat jadwal kuliah ${res.status}`);
     }
@@ -42,15 +40,14 @@ async function fetchJadwalKuliah(token:string): Promise<CardJadwal[]> {
         day:jadwal.hari,
         startTime:formatTime(jadwal.jam_mulai),
         endTime:formatTime(jadwal.jam_akhir),
-        room:jadwal.ruangan.nama_ruangan
+        // room:jadwal.ruangan.nama_ruangan
     })))
 
 }
 export default function JadwalKuliah() {
-    const accessToken="eyJhbGciOiJIUzI1NiJ9.eyJ0eXBlIjoiYWNjZXNzIiwic3ViIjoiNWJhZDMxNzUtYjk3MS00ZTE2LTgyODEtYjQ4MWI1ZmU2OGQyIiwiaWF0IjoxNzk1ODg0NTkzLCJpc3MiOiJzcG90LWJhY2tlbmQiLCJhdWQiOiJzcG90LWZyb250ZW5kIiwiZXhwIjoxNzk1ODg1NDkzfQ.f3VaYsCgImU1Omk-eCPaPfAZhvk4b1iYJIm5lVZ4HAc";
     const loadJadwal = useCallback(
-        () => fetchJadwalKuliah(accessToken),
-        [accessToken],
+        () => fetchJadwalKuliah(),
+        [],
     );
     return(
         <div className="p-8 flex flex-col gap-8">

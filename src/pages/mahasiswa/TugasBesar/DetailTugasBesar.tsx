@@ -1,21 +1,19 @@
-import Card, {
-  CardContent,
-  CardFooter,
-  CardHeader,
-} from "@/components/card/Card.tsx";
-import { Dot, Funnel, LoaderCircle, Plus, Search } from "lucide-react";
-import { Input } from "@/components/ui/input.tsx";
-import { Select, SelectTrigger, SelectValue } from "@/components/ui/select.tsx";
-import { useEffect, useState } from "react";
-import { useParams } from "react-router";
+import {Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbSeparator, BreadcrumbList, BreadcrumbPage} from "@/components/ui/breadcrumb.tsx";
+import {Card, CardContent, CardFooter, CardHeader} from "@/components/card/Card.tsx";
+import {Dot, Funnel, LoaderCircle, Plus, Search} from "lucide-react";
+import {Input} from "@/components/ui/input.tsx";
+import {Select, SelectTrigger, SelectValue} from "@/components/ui/select.tsx";
+import {useEffect, useState} from "react";
+import {useParams} from "react-router";
 import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
+    Pagination,
+    PaginationContent,
+    PaginationItem,
+    PaginationLink,
+    PaginationNext,
+    PaginationPrevious
 } from "@/components/ui/pagination.tsx";
+import {apiFetch} from "@/lib/apiFetch.ts";
 export default function DetailTugasBesar() {
   const statusStyle = {
     Terjadwal: {
@@ -85,26 +83,16 @@ export default function DetailTugasBesar() {
     anggotaKelompok: anggotaKelompokResponse[];
   }
   const { projectId } = useParams();
-  async function fetchDetailTubes(
-    token: string,
-    id: string,
-  ): Promise<detailTubesResponse> {
-    const res = await fetch(`/api/mahasiswa/projects/${id}`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
+  async function fetchDetailTubes(id: string): Promise<detailTubesResponse> {
+    const res = await apiFetch(`/api/projects/${id}`);
     if (!res.ok) {
       throw new Error(`gagal memuat detail tugas besar ${res.status}`);
     }
     return res.json();
   }
-  async function joinKelompok(token: string, groupId: number) {
-    const res = await fetch(`/api/mahasiswa/group/${groupId}`, {
+  async function joinKelompok(groupId: number) {
+    const res = await apiFetch(`/api/group/${groupId}`, {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
     });
     if (!res.ok) {
       throw new Error(`gagal bergabung ke kelompok ${res.status}`);
@@ -113,11 +101,12 @@ export default function DetailTugasBesar() {
   const [detailTubes, setDetail] = useState<detailTubesResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [joinGroup, setJoinGroup] = useState<number | null>(null);
+  const [kelompok, setKelompok] = useState<kelompokResponse[]>([]);
   async function handleJoinGroup(groupId: number) {
     try {
       setJoinGroup(groupId);
-      await joinKelompok(accessToken, groupId);
-      const updatedDetail = await fetchDetailTubes(accessToken, projectId!);
+      await joinKelompok(groupId);
+      const updatedDetail = await fetchDetailTubes(projectId!);
       setDetail(updatedDetail);
     } catch (error) {
       console.error(error);
@@ -125,15 +114,33 @@ export default function DetailTugasBesar() {
       setJoinGroup(null);
     }
   }
-  const accessToken = "";
+  // fetch detail tubes
   useEffect(() => {
-    if (!accessToken || !projectId) return;
-    setIsLoading(true);
-    fetchDetailTubes(accessToken, projectId)
-      .then(setDetail)
-      .catch(console.error)
-      .finally(() => setIsLoading(false));
-  }, [accessToken, projectId]);
+    if (!projectId) {
+      setIsLoading(false);
+      return;
+    }
+    Promise.all([
+      fetchDetailTubes(projectId),
+      fetchKelompok(projectId),
+    ])
+        .then(([detail, groups]) => {
+          setDetail(detail);
+          setKelompok(groups);
+        })
+        .catch(console.error)
+        .finally(() => setIsLoading(false));
+  }, [projectId]);
+  // fetch kelompok tubes
+  async function fetchKelompok(projectId: string): Promise<kelompokResponse[]> {
+    const res = await apiFetch(`/api/projects/${projectId}/groups`);
+
+    if (!res.ok) {
+      throw new Error(`Gagal memuat kelompok (${res.status})`);
+    }
+
+    return res.json();
+  }
   const [currentPage, setCurrentPage] = useState(1);
   if (isLoading) {
     return (
@@ -148,9 +155,9 @@ export default function DetailTugasBesar() {
   const { statusPendaftaran } = detailTubes;
   const statusConfig = statusStyle[statusPendaftaran];
   const pageSize = 6;
-  const totalGroups = detailTubes.kelompok.length;
+  const totalGroups = kelompok.length;
   const totalPages = Math.max(1, Math.ceil(totalGroups / pageSize));
-  const paginatedGroups = detailTubes.kelompok.slice(
+  const paginatedGroups = kelompok.slice(
     (currentPage - 1) * pageSize,
     currentPage * pageSize,
   );

@@ -1,23 +1,9 @@
-import Card, { CardContent, CardHeader } from "@/components/card/Card.tsx";
-import { Funnel, Search } from "lucide-react";
-import { Input } from "@/components/ui/input.tsx";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select.tsx";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table.tsx";
-import { Field, FieldLabel } from "@/components/ui/field.tsx";
+import {Card, CardContent, CardHeader} from "@/components/card/Card.tsx";
+import {Funnel, Search} from "lucide-react";
+import {Input} from "@/components/ui/input.tsx";
+import {Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select.tsx";
+import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from "@/components/ui/table.tsx";
+import {Field, FieldLabel} from "@/components/ui/field.tsx";
 import {
   Pagination,
   PaginationContent,
@@ -27,6 +13,7 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination.tsx";
 import { useEffect, useState } from "react";
+import {apiFetch} from "@/lib/apiFetch.ts";
 interface mataKuliahResponse {
   kode_mk: string;
   nama_mk: string;
@@ -43,12 +30,8 @@ interface mataKuliahItem {
     nama_kelas: string;
   }[];
 }
-async function fetchMataKuliah(token: string) {
-  const res = await fetch(`/api/mahasiswa/courses?taken=true`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
+async function fetchMataKuliah() {
+  const res = await apiFetch('/api/student/courses?taken=true');
   if (!res.ok) {
     throw new Error(`gagal memuat mata kuliah ${res.status}`);
   }
@@ -62,11 +45,10 @@ async function fetchMataKuliah(token: string) {
     })),
   }));
 }
-async function saveMataKuliah(token: string, classIds: number[]) {
-  const res = await fetch(`/api/mahasiswa/course-taken`, {
+async function saveMataKuliah(classIds: number[]) {
+  const res = await apiFetch(`/api/student/course-taken`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ classIds }),
@@ -78,10 +60,14 @@ async function saveMataKuliah(token: string, classIds: number[]) {
 }
 
 export default function MataKuliah() {
-  const accessToken = "";
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [mataKuliah, setMataKuliah] = useState<mataKuliahItem[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const query=searchQuery.trim().toLocaleLowerCase("id-ID");
+  const filteredMatkul=mataKuliah.filter((item) =>
+    item.title.toLocaleLowerCase("id-ID").includes(query)
+  )
   const [selectedClasses, setSelectedClasses] = useState<
     Record<string, string>
   >({});
@@ -92,16 +78,16 @@ export default function MataKuliah() {
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   useEffect(() => {
-    if (!accessToken) return;
+        fetchMataKuliah()
+            .then(setMataKuliah)
+            .catch(console.error);
+    }, []);
 
-    fetchMataKuliah(accessToken).then(setMataKuliah).catch(console.error);
-  }, [accessToken]);
-
-  async function handleSave() {
-    const classIds = mataKuliah
-      .filter((item) => checkedCourses[item.kode_mk])
-      .map((item) => Number(selectedClasses[item.kode_mk]))
-      .filter(Number.isInteger);
+    async function handleSave() {
+        const classIds = mataKuliah
+            .filter((item) => checkedCourses[item.kode_mk])
+            .map((item) => Number(selectedClasses[item.kode_mk]))
+            .filter(Number.isInteger);
 
     if (classIds.length === 0) {
       setSaveError("Pilih kelas dan centang mata kuliah yang ingin diambil.");
@@ -113,7 +99,7 @@ export default function MataKuliah() {
       setIsSaving(true);
       setSaveError(null);
       setSaveMessage(null);
-      const result = await saveMataKuliah(accessToken, classIds);
+      const result = await saveMataKuliah(classIds);
       setSaveMessage(`${result.count} kelas berhasil disimpan.`);
       setCheckedCourses({});
     } catch (error) {
@@ -125,9 +111,9 @@ export default function MataKuliah() {
     }
   }
 
-  const totalMatkul = mataKuliah.length;
+  const totalMatkul = filteredMatkul.length;
   const totalPages = Math.max(1, Math.ceil(totalMatkul / pageSize));
-  const paginatedMatkul = mataKuliah.slice(
+  const paginatedMatkul = filteredMatkul.slice(
     (currentPage - 1) * pageSize,
     currentPage * pageSize,
   );
@@ -146,6 +132,8 @@ export default function MataKuliah() {
               <Search className="w-4 h-4 absolute left-1.5 " />
               <Input
                 type="search"
+                value={searchQuery}
+                onChange={(e) => {setSearchQuery(e.target.value); setCurrentPage(1)}}
                 className="pl-8 w-80 text-[#94A3B8] bg-white/75 border border-[#E2E8F0]"
                 placeholder="Cari mata kuliah"
               />
@@ -163,7 +151,7 @@ export default function MataKuliah() {
               </Select>
             </div>
           </CardHeader>
-          <CardContent className="flex flex-col gap-8">
+          <CardContent className="flex flex-col gap-8 px-6 py-4">
             <Table>
               <TableHeader>
                 <TableRow className="text-[15px] text-[#64748B] font-semibold">
@@ -193,15 +181,15 @@ export default function MataKuliah() {
                             }
                           }}
                         >
-                          <SelectTrigger className="w-20 mx-auto">
-                            <SelectValue placeholder="Pilih kelas">
-                              {selectedClassName ?? "Pilih kelas"}
+                          <SelectTrigger className="w-30 mx-auto">
+                            <SelectValue placeholder="Pilih Kelas">
+                              {selectedClassName}
                             </SelectValue>
                           </SelectTrigger>
-                          <SelectContent align="start" className="w-20 min-w-0">
+                          <SelectContent align="start" className="w-30 min-w-0">
                             {item.classes.map((kelas) => (
                               <SelectItem
-                                className="w-full px-3 py-2"
+                                className="w-full px-3 py-2 hover:bg-[#2563EB]/10 focus:bg-[#F1F7FF]"
                                 key={kelas.id_kelas}
                                 value={String(kelas.id_kelas)}
                               >
