@@ -27,7 +27,11 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAdminUserTable } from "@/hooks/useAdminUserTable";
 import { formatTimestamp } from "@/lib/utils";
-import { addDosen, fetchDosen } from "@/services/Admin/dosenService";
+import {
+  addDosen,
+  fetchDosen,
+  importDosenFile,
+} from "@/services/Admin/dosenService";
 import type { AddDosenPayload, DosenResponse } from "@/types/Admin/dosen";
 import {
   CheckIcon,
@@ -44,12 +48,19 @@ import React, { useCallback, useEffect, useState } from "react";
 
 const getDosenSearchFields = (dosen: DosenResponse) => [dosen.nidn];
 
+const MAX_IMPORT_FILE_SIZE = 10 * 1024 * 1024;
+
+const handleDownload = (): void => {
+  <a href="/templates/Dosen.xlsx" download="template-dosen.xlsx"></a>;
+};
+
 export default function ManajemenDosen() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [dataDosen, setDataDosen] = useState<DosenResponse[]>([]);
 
   const [open, setOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState("input_manual");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [formData, setFormData] = useState<AddDosenPayload>({
@@ -57,6 +68,8 @@ export default function ManajemenDosen() {
     nidn: "",
     email: "",
   });
+
+  const [file, setFile] = useState<File | null>(null);
 
   const {
     searchQuery,
@@ -92,12 +105,36 @@ export default function ManajemenDosen() {
 
   const resetForm = () => {
     setFormData({ nama_lengkap: "", nidn: "", email: "" });
+    setFile(null);
+    setActiveTab("input_manual");
     setError(null);
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setFormError(null);
+
+    if (activeTab === "import_file") {
+      if (!file) {
+        setFormError("Pilih file yang ingin diimpor terlebih dahulu.");
+        return;
+      }
+
+      try {
+        setIsSubmitting(true);
+        await importDosenFile(file);
+        resetForm();
+        setOpen(false);
+        await loadDataDosen();
+      } catch (err) {
+        setFormError(
+          err instanceof Error ? err.message : "Tidak dapat mengimpor data.",
+        );
+      } finally {
+        setIsSubmitting(false);
+      }
+      return;
+    }
 
     if (
       !formData.nama_lengkap.trim() ||
@@ -161,7 +198,15 @@ export default function ManajemenDosen() {
                 </DialogDescription>
               </DialogHeader>
 
-              <Tabs defaultValue="input_manual" className="w-full">
+              <Tabs
+                value={activeTab}
+                onValueChange={(value) => {
+                  setActiveTab(value);
+                  setFormError(null);
+                  if (value !== "import_file") setFile(null);
+                }}
+                className="w-full"
+              >
                 <TabsList className="w-full">
                   <TabsTrigger
                     value="input_manual"
@@ -238,23 +283,36 @@ export default function ManajemenDosen() {
                 <TabsContent value="import_file">
                   <div className="mt-4">
                     <AnimatedFileUpload
-                      maxSize={10 * 1024 * 1024}
-                      accept=".xlsx"
-                      onFilesSelected={(files) =>
-                        console.log("Selected:", files)
-                      }
-                      onUploadComplete={(file) =>
-                        console.log("Uploaded:", file.name)
-                      }
+                      multiple={false}
+                      maxSize={MAX_IMPORT_FILE_SIZE}
+                      accept=".xlsx, .xls, .csv"
+                      autoUpload={false}
+                      onFilesSelected={(files) => {
+                        const selected = files[0];
+                        setFile(
+                          selected && selected.size <= MAX_IMPORT_FILE_SIZE
+                            ? selected
+                            : null,
+                        );
+                      }}
+                      onFileRemove={() => setFile(null)}
                     />
                     <div className="bg-[#94A3B8]/10 w-full h-12 mt-5 border border-[#E2E8F0] rounded-xl flex items-center px-4 justify-between">
                       <div className="flex items-center gap-1.5 font-medium text-xs text-[#6B7280]">
                         <FileText size={20} color="#379E71" /> Belum memiliki
                         template format Data SPOT?
                       </div>
-                      <div className="flex items-end gap-1.5 font-semibold text-xs text-[#4D77D7]">
-                        <Download size={16} color="#4D77D7" /> Template
-                      </div>
+                      <Button
+                        variant="ghost"
+                        className="flex items-end gap-1.5 font-semibold text-xs text-[#4D77D7]"
+                      >
+                        <a
+                          href="/templates/Dosen.xlsx"
+                          download="tambah-dosen.xlsx"
+                        >
+                          <Download size={16} color="#4D77D7" />
+                        </a>
+                      </Button>
                     </div>
                   </div>
                 </TabsContent>

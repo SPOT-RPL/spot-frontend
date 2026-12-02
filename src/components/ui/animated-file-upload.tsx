@@ -51,8 +51,12 @@ export interface AnimatedFileUploadProps {
   disabled?: boolean;
   /** Initial files list for controlled or default showcase */
   initialFiles?: UploadFileItem[];
+  /** Upload immediately after selection. Set to false to only queue files until the parent triggers the upload (e.g. on form submit) */
+  autoUpload?: boolean;
   /** Callback fired when files are dropped or selected */
   onFilesSelected?: (files: File[]) => void;
+  /** Callback fired when a file is removed from the list */
+  onFileRemove?: (file: UploadFileItem) => void;
   /** Callback fired when a file upload completes */
   onUploadComplete?: (file: UploadFileItem) => void;
   /** Custom upload simulation or upload handler returning a promise */
@@ -105,7 +109,9 @@ export const AnimatedFileUpload: React.FC<AnimatedFileUploadProps> = ({
   variant = 'standard',
   disabled = false,
   initialFiles,
+  autoUpload = true,
   onFilesSelected,
+  onFileRemove,
   onUploadComplete,
   uploadHandler,
   className,
@@ -182,7 +188,7 @@ export const AnimatedFileUpload: React.FC<AnimatedFileUploadProps> = ({
             size: file.size,
             type: file.type,
             progress: 0,
-            status: 'uploading',
+            status: autoUpload ? 'uploading' : 'queued',
             rawFile: file,
           };
           validFiles.push(item);
@@ -197,46 +203,48 @@ export const AnimatedFileUpload: React.FC<AnimatedFileUploadProps> = ({
       onFilesSelected?.(incoming);
 
       // Start processing/uploading valid files
-      validFiles.forEach((fileItem) => {
-        if (fileItem.status !== 'error') {
-          if (uploadHandler) {
-            uploadHandler(fileItem, (progress) => {
-              setFiles((prev) =>
-                prev.map((f) =>
-                  f.id === fileItem.id ? { ...f, progress } : f
-                )
-              );
-            })
-              .then(() => {
+      if (autoUpload) {
+        validFiles.forEach((fileItem) => {
+          if (fileItem.status !== 'error') {
+            if (uploadHandler) {
+              uploadHandler(fileItem, (progress) => {
                 setFiles((prev) =>
                   prev.map((f) =>
-                    f.id === fileItem.id
-                      ? { ...f, progress: 100, status: 'complete' }
-                      : f
+                    f.id === fileItem.id ? { ...f, progress } : f
                   )
                 );
-                onUploadComplete?.(fileItem);
               })
-              .catch((err) => {
-                setFiles((prev) =>
-                  prev.map((f) =>
-                    f.id === fileItem.id
-                      ? {
-                          ...f,
-                          status: 'error',
-                          errorMessage: err?.message || 'Upload failed',
-                        }
-                      : f
-                  )
-                );
-              });
-          } else {
-            simulateUpload(fileItem);
+                .then(() => {
+                  setFiles((prev) =>
+                    prev.map((f) =>
+                      f.id === fileItem.id
+                        ? { ...f, progress: 100, status: 'complete' }
+                        : f
+                    )
+                  );
+                  onUploadComplete?.(fileItem);
+                })
+                .catch((err) => {
+                  setFiles((prev) =>
+                    prev.map((f) =>
+                      f.id === fileItem.id
+                        ? {
+                            ...f,
+                            status: 'error',
+                            errorMessage: err?.message || 'Upload failed',
+                          }
+                        : f
+                    )
+                  );
+                });
+            } else {
+              simulateUpload(fileItem);
+            }
           }
-        }
-      });
+        });
+      }
     },
-    [disabled, maxSize, multiple, maxFiles, onFilesSelected, onUploadComplete, uploadHandler, simulateUpload]
+    [disabled, maxSize, multiple, maxFiles, autoUpload, onFilesSelected, onUploadComplete, uploadHandler, simulateUpload]
   );
 
   const handleDragOver = (e: React.DragEvent) => {
@@ -276,10 +284,23 @@ export const AnimatedFileUpload: React.FC<AnimatedFileUploadProps> = ({
   };
 
   const handleRemoveFile = (id: string) => {
+    const removed = files.find((f) => f.id === id);
     setFiles((prev) => prev.filter((f) => f.id !== id));
+    if (removed) onFileRemove?.(removed);
   };
 
   const handleRetryFile = (fileItem: UploadFileItem) => {
+    if (!autoUpload) {
+      setFiles((prev) =>
+        prev.map((f) =>
+          f.id === fileItem.id
+            ? { ...f, progress: 0, status: 'queued', errorMessage: undefined }
+            : f
+        )
+      );
+      return;
+    }
+
     setFiles((prev) =>
       prev.map((f) =>
         f.id === fileItem.id
@@ -413,6 +434,7 @@ export const AnimatedFileUpload: React.FC<AnimatedFileUploadProps> = ({
                 const isError = file.status === 'error';
                 const isProcessing = file.status === 'processing';
                 const isUploading = file.status === 'uploading';
+                const isQueued = file.status === 'queued';
 
                 return (
                   <motion.div
@@ -468,6 +490,11 @@ export const AnimatedFileUpload: React.FC<AnimatedFileUploadProps> = ({
                             <span className="text-emerald-600 flex items-center gap-1 font-medium">
                               <Check className="w-3 h-3 shrink-0" />
                               <span>Ready</span>
+                            </span>
+                          ) : isQueued ? (
+                            <span className="text-[#4D77D7] flex items-center gap-1 font-medium">
+                              <Check className="w-3 h-3 shrink-0" />
+                              <span>Ready to submit</span>
                             </span>
                           ) : isProcessing ? (
                             <span className="text-slate-500 flex items-center gap-1.5 font-mono text-[10px]">

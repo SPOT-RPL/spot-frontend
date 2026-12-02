@@ -71,3 +71,22 @@ export async function addDosen(
 
   return data;
 }
+
+export async function importDosenFile(file: File): Promise<void> {
+  const token = getCookie("accessToken");
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const response = await fetch("/api/admin/lecturer/import-file", {
+    method: "POST",
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: formData,
+  });
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    throw new Error(data?.message || data?.error || `HTTP ${response.status}`);
+  }
+}
