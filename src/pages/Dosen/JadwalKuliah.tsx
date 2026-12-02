@@ -12,7 +12,7 @@ const dummyJadwalDosen: CardJadwal[] = [
     startTime: "09:30",
     endTime: "10:30",
     room: "Ruang 301",
-  },
+  },  
   {
     title: "Manajemen Proyek",
     participant: DOSEN_LOGIN_DUMMY,
