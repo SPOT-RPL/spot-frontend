@@ -33,15 +33,15 @@ import {
 
 import { Search, InfoIcon, ArrowUpDown } from "lucide-react";
 
-type JadwalUjian = {
-  id: number;
-  mataKuliah: string;
-  kelas: string;
-  tanggal: string;
-  jamMulai: string;
-  jamSelesai: string;
-  lokasi: string;
-};
+// type JadwalUjian = {
+//   id: number;
+//   mataKuliah: string;
+//   kelas: string;
+//   tanggal: string;
+//   jamMulai: string;
+//   jamSelesai: string;
+//   lokasi: string;
+// };
 
 // Dummy data
 const dataJadwalUjian: JadwalUjian[] = [
