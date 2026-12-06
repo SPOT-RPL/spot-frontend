@@ -55,21 +55,44 @@ export async function addMahasiswa(
 ): Promise<AddMahasiswaResponse> {
   const token = getCookie("accessToken");
 
-  const response = await fetch("/api/admin/addStudent", {
+  const response = await fetch("/api/admin/student", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
-    body: JSON.stringify(payload),
+    body: JSON.stringify({
+      npm: payload.npm,
+      email: payload.email,
+      fullName: payload.nama_lengkap,
+    }),
   });
 
   const data = await response.json();
   if (!response.ok) {
-    throw new Error(data.message || data.error || "Gagal menambahkan mahasiswa");
+    throw new Error(
+      data.message || data.error || "Gagal menambahkan mahasiswa",
+    );
   }
 
   return data;
 }
 
-export const tambahMahasiswa = addMahasiswa;
+export async function importMahasiswaFIle(file: File): Promise<void> {
+  const token = getCookie("accessToken");
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const response = await fetch("/api/admin/student/import-file", {
+    method: "POST",
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: formData,
+  });
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    throw new Error(data?.message || data?.error || `HTTP ${response.status}`);
+  }
+}

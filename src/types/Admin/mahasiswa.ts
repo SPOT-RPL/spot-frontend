@@ -31,6 +31,3 @@ export interface AddMahasiswaResponse {
     npm: string;
   };
 }
-
-export type TambahMahasiswaPayload = AddMahasiswaPayload;
-export type TambahMahasiswaResponse = AddMahasiswaResponse;
