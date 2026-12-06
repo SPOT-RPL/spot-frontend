@@ -1,18 +1,9 @@
-export interface MahasiswaPengguna {
-  nama_lengkap: string;
-  email: string;
-  timeStamp: string;
-  status: string;
-}
+import type { AdminUserAccount, PenggunaAccount } from "./account";
 
-export interface MahasiswaResponse {
-  id: string | number;
+export type MahasiswaPengguna = PenggunaAccount;
+
+export interface MahasiswaResponse extends AdminUserAccount {
   npm?: string;
-  nama_lengkap: string;
-  email: string;
-  timeStamp: string;
-  status: string;
-  pengguna?: MahasiswaPengguna;
 }
 
 export interface MahasiswaRawItem {
