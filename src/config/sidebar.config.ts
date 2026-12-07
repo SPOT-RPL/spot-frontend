@@ -1,6 +1,7 @@
 import type { Role } from "@/context/AuthContext";
 import {
   BookBookmark,
+  BookOpen,
   BookOpenText,
   CalendarClock,
   CalendarRange,
@@ -24,6 +25,11 @@ export const sidebarMenus: Record<Role, NavItem[]> = {
       icon: GraduationCap,
     },
     { label: "Manajemen Dosen", path: "/admin/manajemen-dosen", icon: Users },
+    {
+      label: "Manajemen Mata Kuliah",
+      path: "/admin/manajemen-matakuliah",
+      icon: BookOpen,
+    },
     {
       label: "Tugas Besar",
       path: "/admin/manajemen-tubes",
