@@ -1,7 +1,7 @@
 export interface PenggunaAccount {
   nama_lengkap: string;
   email: string;
-  timeStamp: string;
+  timestamp?: string;
   status: string;
 }
 

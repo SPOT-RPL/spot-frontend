@@ -20,22 +20,24 @@ export async function fetchDosen(): Promise<DosenResponse[]> {
     return data.map((item: DosenRawItem, index: number) => {
       if (item.pengguna) {
         return {
-          id: item.nidn || item.pengguna.email || index,
-          npm: item.nidn || "",
+          id: item.nidn?.trim() || item.pengguna.email || index,
+          nidn: item.nidn?.trim() || "",
+          npm: item.nidn?.trim() || "",
           nama_lengkap: item.pengguna.nama_lengkap || "",
           email: item.pengguna.email || "",
-          timeStamp: item.pengguna.timeStamp || "",
+          timeStamp: item.pengguna.timestamp || "",
           status: item.pengguna.status || "Aktif",
           pengguna: item.pengguna,
         };
       }
 
       return {
-        id: item.nidn || item.pengguna.email || index,
-        npm: item.nidn || "",
+        id: item.nidn?.trim() || item.email || index,
+        nidn: item.nidn?.trim() || "",
+        npm: item.nidn?.trim() || "",
         nama_lengkap: item.nama_lengkap || "",
         email: item.email || "",
-        timeStamp: item.timeStamp || "",
+        timeStamp: item.timestamp || "",
         status: item.status || "Aktif",
       };
     });
@@ -49,7 +51,11 @@ export async function addDosen(
 ): Promise<AddDosenResponse> {
   const response = await apiFetch("/api/admin/lecturer", {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: JSON.stringify({
+      nidn: payload.nidn,
+      email: payload.email,
+      fullName: payload.nama_lengkap,
+    }),
   });
 
   const data = await response.json();
