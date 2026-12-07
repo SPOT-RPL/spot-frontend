@@ -1,3 +1,9 @@
+import { apiFetch } from "@/lib/apiFetch";
+import {
+  clearAccessToken,
+  getAccessToken,
+  setAccessToken,
+} from "@/lib/authStore";
 import { deleteCookie, getCookie } from "@/lib/cookies";
 import {
   createContext,
@@ -35,20 +41,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const fetchUser = async () => {
     const token = getCookie("accessToken");
-    if (!token) {
+    const refreshToken = getCookie("refreshToken");
+    if (!token && !refreshToken) {
+      clearAccessToken();
       setUser(null);
       setIsLoading(false);
       return null;
     }
 
+    if (token) {
+      setAccessToken(token);
+    }
+
     setIsLoading(true);
     try {
-      const response = await fetch("/api/me", {
+      const response = await apiFetch("/api/me", {
         method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
       });
 
       if (!response.ok) {
@@ -94,10 +102,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = async () => {
     try {
-      await fetch("/api/auth/logout");
+      const token = getAccessToken() || getCookie("accessToken");
+      const refreshToken = getCookie("refreshToken");
+      if (token && refreshToken) {
+        await fetch("/api/auth/logout", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ refreshToken }),
+          credentials: "include",
+        });
+      }
     } catch (err) {
       console.error("Logout error: ", err);
     } finally {
+      clearAccessToken();
       deleteCookie("accessToken");
       deleteCookie("refreshToken");
 
