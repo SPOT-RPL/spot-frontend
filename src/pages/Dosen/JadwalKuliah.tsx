@@ -2,7 +2,7 @@ import { Kalender } from "@/components/calendar/Kalender.tsx";
 import { useCallback } from "react";
 import { fetchJadwal } from "@/services/Dosen/jadwal";
 export default function JadwalMengajar() {
-  const loadJadwal = useCallback(() => fetchJadwal(), []);
+const loadJadwal = useCallback(() => fetchJadwal(), []);
 
   return (
     <div className="p-8 flex flex-col gap-8">

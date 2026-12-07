@@ -1,3 +1,4 @@
+import type { namaDosen } from "@/types/Dosen/dosen";
 export interface Jadwal {
   id: string | number;
   title: string;
@@ -23,4 +24,25 @@ export interface JadwalMatkulResponse {
       };
     };
   };
+}
+
+export interface JadwalUjianResponse {
+  id_jadwalUjian: string | number;
+  tanggal: string;
+  jam_mulai: string | null;
+  jam_selesai: string | null;
+  matakuliah: {
+    nama_mk: string;
+    kelas: {
+      nama_kelas:string;
+    }[];
+  }
+  ruangan:{
+    nama_ruangan: string;
+  };
+}
+
+export interface JadwalUjianApiResponse {
+  examSchedule: JadwalUjianResponse[];
+  replacementLecturer: namaDosen[];
 }

@@ -1,10 +1,11 @@
 import { getCookie } from "@/lib/cookies";
 import type { CardJadwal } from "@/types/cardJadwal.types";
-import type { JadwalMatkulResponse } from "@/types/Dosen/jadwalMengajar";
+import type { JadwalMatkulResponse, JadwalUjianApiResponse, JadwalUjianResponse } from "@/types/Dosen/jadwalMengajar";
 
 function formatTime(value: string): string {
   return new Date(value).toISOString().slice(11, 16);
 }
+
 export async function fetchJadwal(): Promise<CardJadwal[]> {
   const token = getCookie("accessToken");
 
@@ -35,4 +36,25 @@ export async function fetchJadwal(): Promise<CardJadwal[]> {
       location: item.ruangan.nama_ruangan,
     }),
   );
+}
+
+export async function fetchJadwalUjian(): Promise<JadwalUjianApiResponse>{
+  const token = getCookie("accessToken");
+
+  const response = await fetch("/api/lecturer/exam-schedule",{
+    method: "GET",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },  
+  });
+
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(
+      data.message || data.error || "Gagal mengambil jadwal ujian",
+    );
+  }
+
+  return data as JadwalUjianApiResponse;
 }
