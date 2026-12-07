@@ -20,22 +20,22 @@ export async function fetchMahasiswa(): Promise<MahasiswaResponse[]> {
     return data.map((item: MahasiswaRawItem, index: number) => {
       if (item.pengguna) {
         return {
-          id: item.npm || item.pengguna.email || index,
-          npm: item.npm || "",
+          id: item.npm?.trim() || item.pengguna.email || index,
+          npm: item.npm?.trim() || "",
           nama_lengkap: item.pengguna.nama_lengkap || "",
           email: item.pengguna.email || "",
-          timeStamp: item.pengguna.timeStamp || "",
+          timeStamp: item.pengguna.timestamp || "",
           status: item.pengguna.status || "Aktif",
           pengguna: item.pengguna,
         };
       }
 
       return {
-        id: item.id || item.npm || item.email || index,
-        npm: item.npm || "",
+        id: item.id || item.npm?.trim() || item.email || index,
+        npm: item.npm?.trim() || "",
         nama_lengkap: item.nama_lengkap || "",
         email: item.email || "",
-        timeStamp: item.timeStamp || "",
+        timeStamp: item.timestamp || "",
         status: item.status || "Aktif",
       };
     });

@@ -12,6 +12,7 @@ import TabContoh from "@/pages/Dosen/tab.tsx";
 import AdminDashboard from "@/pages/Admin/Dashboard.tsx";
 import AdminManajemenMahasiswa from "@/pages/Admin/ManajemenMahasiswa.tsx";
 import AdminManajemenDosen from "@/pages/Admin/ManajemenDosen.tsx";
+import AdminManajemenMataKuliah from "@/pages/Admin/ManajemenMataKuliah.tsx";
 import AdminManajamenTubes from "@/pages/Admin/ManajemenTubes.tsx";
 
 // DOSEN PAGES
@@ -75,6 +76,10 @@ const router = createBrowserRouter([
                     element: <AdminManajemenMahasiswa />,
                   },
                   { path: "manajemen-dosen", element: <AdminManajemenDosen /> },
+                  {
+                    path: "manajemen-matakuliah",
+                    element: <AdminManajemenMataKuliah />,
+                  },
                   { path: "manajemen-tubes", element: <AdminManajamenTubes /> },
                 ],
               },

@@ -11,7 +11,7 @@ export interface MahasiswaRawItem {
   id?: string | number;
   nama_lengkap?: string;
   email?: string;
-  timeStamp?: string;
+  timestamp?: string;
   status?: string;
   pengguna?: MahasiswaPengguna;
 }
