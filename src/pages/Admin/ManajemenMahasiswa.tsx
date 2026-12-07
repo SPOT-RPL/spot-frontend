@@ -27,8 +27,15 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAdminUserTable } from "@/hooks/useAdminUserTable";
 import { formatTimestamp } from "@/lib/utils";
-import { fetchMahasiswa } from "@/services/Admin/mahasiswaService";
-import type { MahasiswaResponse } from "@/types/Admin/mahasiswa";
+import {
+  addMahasiswa,
+  fetchMahasiswa,
+  importMahasiswaFIle,
+} from "@/services/Admin/mahasiswaService";
+import type {
+  MahasiswaResponse,
+  AddMahasiswaPayload,
+} from "@/types/Admin/mahasiswa";
 import {
   CheckIcon,
   ChevronsUpDown,
@@ -40,16 +47,29 @@ import {
   SquarePen,
   UserPlus,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 
 const getMahasiswaSearchFields = (mahasiswa: MahasiswaResponse) => [
   mahasiswa.npm,
 ];
 
+const MAX_IMPORT_FILE_SIZE = 10 * 1024 * 1024;
+
 export default function ManajemenMahasiswa() {
   const [dataMahasiswa, setDataMahasiswa] = useState<MahasiswaResponse[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState("");
+  const [open, setOpen] = useState(false);
+
+  const [formError, setFormError] = useState<string | null>(null);
+  const [formData, setFormData] = useState<AddMahasiswaPayload>({
+    nama_lengkap: "",
+    npm: "",
+    email: "",
+  });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
+  const [activeTab, setActiveTab] = useState("input_manual");
 
   const {
     searchQuery,
@@ -61,21 +81,89 @@ export default function ManajemenMahasiswa() {
     sortedUsers: sortedMahasiswa,
   } = useAdminUserTable(dataMahasiswa, getMahasiswaSearchFields);
 
-  useEffect(() => {
-    const loadDataMahasiswa = async () => {
-      try {
-        setIsLoading(true);
-        const data = await fetchMahasiswa();
-        setDataMahasiswa(data);
-      } catch (err: unknown) {
-        setError(err instanceof Error ? err.message : "Gagal memuat data");
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    loadDataMahasiswa();
+  const loadDataMahasiswa = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      setError("");
+      const data = await fetchMahasiswa();
+      setDataMahasiswa(data);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Gagal memuat data");
+    } finally {
+      setIsLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    loadDataMahasiswa();
+  }, [loadDataMahasiswa]);
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const resetForm = () => {
+    setFormData({ nama_lengkap: "", npm: "", email: "" });
+    setFile(null);
+    setActiveTab("input_manual");
+    setFormError(null);
+  };
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setFormError(null);
+
+    if (activeTab === "import_file") {
+      if (!file) {
+        setFormError("Pilih file yang ingin diimpor terlebih dahulu.");
+        return;
+      }
+
+      try {
+        setIsSubmitting(true);
+        await importMahasiswaFIle(file);
+        resetForm();
+        setOpen(false);
+        await loadDataMahasiswa();
+      } catch (err) {
+        setFormError(
+          err instanceof Error ? err.message : "Tidak dapat mengimpor data.",
+        );
+      } finally {
+        setIsSubmitting(false);
+      }
+      return;
+    }
+
+    if (
+      !formData.nama_lengkap.trim() ||
+      !formData.npm.trim() ||
+      !formData.email.trim()
+    ) {
+      setFormError("Semua field wajib diisi.");
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      await addMahasiswa({
+        nama_lengkap: formData.nama_lengkap.trim(),
+        npm: formData.npm.trim(),
+        email: formData.email.trim(),
+      });
+
+      resetForm();
+      setOpen(false);
+      await loadDataMahasiswa();
+    } catch (err: unknown) {
+      setFormError(
+        err instanceof Error ? err.message : "Tidak dapat menyimpan data.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   return (
     <div className="px-8 py-12 w-full flex flex-col gap-6">
@@ -86,16 +174,22 @@ export default function ManajemenMahasiswa() {
             Konfigurasi dan pantau Akun Mahasiswa
           </p>
         </div>
-        <Dialog>
-          <form>
-            <DialogTrigger
-              render={
-                <Button variant="third">
-                  <PlusIcon size={4} /> Tambah Akun
-                </Button>
-              }
-            />
-            <DialogContent>
+        <Dialog
+          open={open}
+          onOpenChange={(isOpen) => {
+            setOpen(isOpen);
+            if (!isOpen) resetForm();
+          }}
+        >
+          <DialogTrigger
+            render={
+              <Button variant="third">
+                <PlusIcon size={4} /> Tambah Akun
+              </Button>
+            }
+          />
+          <DialogContent>
+            <form onSubmit={handleSubmit}>
               <DialogHeader>
                 <DialogTitle>Tambah Akun Mahasiswa</DialogTitle>
                 <DialogDescription>
@@ -103,7 +197,15 @@ export default function ManajemenMahasiswa() {
                   melalui Impor File CSV dan Excel.
                 </DialogDescription>
               </DialogHeader>
-              <Tabs defaultValue="overview" className="w-full">
+              <Tabs
+                value={activeTab}
+                onValueChange={(value) => {
+                  setActiveTab(value);
+                  setFormError(null);
+                  if (value !== "import_file") setFile(null);
+                }}
+                className="w-full"
+              >
                 <TabsList className="w-full">
                   <TabsTrigger
                     value="input_manual"
@@ -127,10 +229,14 @@ export default function ManajemenMahasiswa() {
                         NAMA LENGKAP<span className="text-[#EF4444]">*</span>
                       </Label>
                       <Input
-                        id="name-1"
-                        name="name"
+                        id="nama_lengkap"
+                        name="nama_lengkap"
+                        value={formData.nama_lengkap}
+                        onChange={handleChange}
                         placeholder="Contoh: Kumara Ivan"
                         className="h-9"
+                        required
+                        disabled={isSubmitting}
                       />
                     </Field>
                     <Field>
@@ -138,10 +244,14 @@ export default function ManajemenMahasiswa() {
                         NPM<span className="text-[#EF4444]">*</span>
                       </Label>
                       <Input
-                        id="npm-1"
+                        id="npm"
                         name="npm"
+                        value={formData.npm}
+                        onChange={handleChange}
                         placeholder="Contoh: 6182401018"
                         className="h-9"
+                        required
+                        disabled={isSubmitting}
                       />
                     </Field>
                     <Field>
@@ -149,10 +259,14 @@ export default function ManajemenMahasiswa() {
                         EMAIL MAHASISWA<span className="text-[#EF4444]">*</span>
                       </Label>
                       <Input
-                        id="email-1"
+                        id="email"
                         name="email"
+                        value={formData.email}
+                        onChange={handleChange}
                         placeholder="Contoh: Kumara Ivan"
                         className="h-9"
+                        required
+                        disabled={isSubmitting}
                       />
                     </Field>
                   </FieldGroup>
@@ -160,32 +274,55 @@ export default function ManajemenMahasiswa() {
                 <TabsContent value="import_file">
                   <div className="mt-4">
                     <AnimatedFileUpload
-                      maxSize={10 * 1024 * 1024}
-                      accept=".xlsx"
-                      onFilesSelected={(files) =>
-                        console.log("Selected:", files)
-                      }
-                      onUploadComplete={(file) =>
-                        console.log("Uploaded:", file.name)
-                      }
+                      multiple={false}
+                      maxSize={MAX_IMPORT_FILE_SIZE}
+                      accept=".xlsx, .xls, .csv"
+                      autoUpload={false}
+                      onFilesSelected={(files) => {
+                        const selected = files[0];
+                        setFile(
+                          selected && selected.size <= MAX_IMPORT_FILE_SIZE
+                            ? selected
+                            : null,
+                        );
+                      }}
+                      onFileRemove={() => setFile(null)}
                     />
                     <div className="bg-[#94A3B8]/10 w-full h-12 mt-5 border border-[#E2E8F0] rounded-xl flex items-center px-4 justify-between">
                       <div className="flex items-center gap-1.5 font-medium text-xs text-[#6B7280]">
                         <FileText size={20} color="#379E71" /> Belum memiliki
                         template format Data SPOT?
                       </div>
-                      <div className="flex items-end gap-1.5 font-semibold text-xs text-[#4D77D7]">
-                        <Download size={16} color="#4D77D7" /> Template
-                      </div>
+                      <Button
+                        variant="ghost"
+                        className="flex items-end gap-1.5 font-semibold text-xs text-[#4D77D7]"
+                      >
+                        <a
+                          href="/templates/Mahasiswa.xlsx"
+                          download="tambah-mahasiswa.xlsx"
+                        >
+                          <Download size={16} color="#4D77D7" />
+                        </a>
+                      </Button>
                     </div>
                   </div>
                 </TabsContent>
               </Tabs>
 
+              {formError && (
+                <p className="mt-3 text-xs font-medium text-[#EF4444]">
+                  {formError}
+                </p>
+              )}
+
               <DialogFooter className="mt-3.5">
                 <DialogClose
                   render={
-                    <Button variant="outline" className="text-[#475569]">
+                    <Button
+                      variant="outline"
+                      className="text-[#475569]"
+                      disabled={isSubmitting}
+                    >
                       Cancel
                     </Button>
                   }
@@ -194,13 +331,14 @@ export default function ManajemenMahasiswa() {
                   type="submit"
                   variant="primary"
                   className="flex items-center gap-1.5"
+                  disabled={isSubmitting}
                 >
                   <CheckIcon size={16} className="translate-y-0.5" />
-                  Simpan Data
+                  {isSubmitting ? "Menyimpan..." : "Simpan Data"}
                 </Button>
               </DialogFooter>
-            </DialogContent>
-          </form>
+            </form>
+          </DialogContent>
         </Dialog>
       </header>
 

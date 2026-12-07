@@ -2,6 +2,7 @@ import { LoginForm } from "@/components/login-form";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { setCookie } from "@/lib/cookies";
+import { setAccessToken } from "@/lib/authStore";
 import { useAuth } from "@/context/AuthContext";
 
 export default function LoginPage() {
@@ -34,6 +35,7 @@ export default function LoginPage() {
       }
 
       if (data.accessToken) {
+        setAccessToken(data.accessToken);
         setCookie("accessToken", data.accessToken, 15);
       }
       if (data.refreshToken) {

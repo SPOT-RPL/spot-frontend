@@ -50,10 +50,6 @@ const getDosenSearchFields = (dosen: DosenResponse) => [dosen.nidn];
 
 const MAX_IMPORT_FILE_SIZE = 10 * 1024 * 1024;
 
-const handleDownload = (): void => {
-  <a href="/templates/Dosen.xlsx" download="template-dosen.xlsx"></a>;
-};
-
 export default function ManajemenDosen() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");

@@ -1,4 +1,4 @@
-import { getCookie } from "@/lib/cookies";
+import { apiFetch } from "@/lib/apiFetch";
 import type {
   AddDosenPayload,
   AddDosenResponse,
@@ -7,14 +7,8 @@ import type {
 } from "@/types/Admin/dosen";
 
 export async function fetchDosen(): Promise<DosenResponse[]> {
-  const token = getCookie("accessToken");
-
-  const response = await fetch("/api/admin/lecturer", {
+  const response = await apiFetch("/api/admin/lecturer", {
     method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
   });
 
   const data = await response.json();
@@ -53,14 +47,8 @@ export async function fetchDosen(): Promise<DosenResponse[]> {
 export async function addDosen(
   payload: AddDosenPayload,
 ): Promise<AddDosenResponse> {
-  const token = getCookie("accessToken");
-
-  const response = await fetch("/api/admin/lecturer", {
+  const response = await apiFetch("/api/admin/lecturer", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
     body: JSON.stringify(payload),
   });
 
@@ -73,15 +61,11 @@ export async function addDosen(
 }
 
 export async function importDosenFile(file: File): Promise<void> {
-  const token = getCookie("accessToken");
   const formData = new FormData();
   formData.append("file", file);
 
-  const response = await fetch("/api/admin/lecturer/import-file", {
+  const response = await apiFetch("/api/admin/lecturer/import-file", {
     method: "POST",
-    headers: {
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
     body: formData,
   });
 

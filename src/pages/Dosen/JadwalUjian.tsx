@@ -1,8 +1,11 @@
-import { useState } from "react";
-
+import { useEffect, useState } from "react";
 import Card from "@/components/card/Card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Search, InfoIcon, ArrowUpDown } from "lucide-react";
+import { fetchJadwalUjian } from "@/services/Dosen/jadwal";
+import type { JadwalUjianResponse } from "@/types/Dosen/jadwalMengajar";
+import type { namaDosen } from "@/types/Dosen/dosen";
 
 import {
   Dialog,
@@ -31,125 +34,49 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-import { Search, InfoIcon, ArrowUpDown } from "lucide-react";
-
-type JadwalUjian = {
-  id: number;
-  mataKuliah: string;
-  kelas: string;
-  tanggal: string;
-  jamMulai: string;
-  jamSelesai: string;
-  lokasi: string;
-};
-
-// Dummy data
-const dataJadwalUjian: JadwalUjian[] = [
-  {
-    id: 1,
-    mataKuliah: "Rekayasa Perangkat Lunak",
-    kelas: "Kelas - B",
-    tanggal: "2026-08-17",
-    jamMulai: "13:00",
-    jamSelesai: "15:00",
-    lokasi: "PPAG AG2U 06.01.02",
-  },
-  {
-    id: 2,
-    mataKuliah: "Basis Data",
-    kelas: "Kelas - A",
-    tanggal: "2026-08-18",
-    jamMulai: "08:00",
-    jamSelesai: "10:00",
-    lokasi: "Gedung 9 03.02.01",
-  },
-  {
-    id: 3,
-    mataKuliah: "Pemrograman Berbasis Web",
-    kelas: "Kelas - C",
-    tanggal: "2026-08-18",
-    jamMulai: "10:00",
-    jamSelesai: "12:00",
-    lokasi: "PPAG AG2U 05.02.01",
-  },
-  {
-    id: 4,
-    mataKuliah: "Kecerdasan Buatan",
-    kelas: "Kelas - A",
-    tanggal: "2026-08-19",
-    jamMulai: "13:00",
-    jamSelesai: "15:00",
-    lokasi: "Gedung 10 02.01.01",
-  },
-  {
-    id: 5,
-    mataKuliah: "Sistem Operasi",
-    kelas: "Kelas - B",
-    tanggal: "2026-08-20",
-    jamMulai: "08:00",
-    jamSelesai: "10:00",
-    lokasi: "PPAG AG2U 06.01.02",
-  },
-  {
-    id: 6,
-    mataKuliah: "Struktur Data",
-    kelas: "Kelas - A",
-    tanggal: "2026-08-20",
-    jamMulai: "13:00",
-    jamSelesai: "15:00",
-    lokasi: "Gedung 9 03.02.02",
-  },
-  {
-    id: 7,
-    mataKuliah: "Analisis dan Perancangan Sistem",
-    kelas: "Kelas - C",
-    tanggal: "2026-08-21",
-    jamMulai: "08:00",
-    jamSelesai: "10:00",
-    lokasi: "PPAG AG2U 05.01.01",
-  },
-  {
-    id: 8,
-    mataKuliah: "Jaringan Komputer",
-    kelas: "Kelas - B",
-    tanggal: "2026-08-21",
-    jamMulai: "10:00",
-    jamSelesai: "12:00",
-    lokasi: "Gedung 10 02.02.01",
-  },
-  {
-    id: 9,
-    mataKuliah: "Interaksi Manusia dan Komputer",
-    kelas: "Kelas - A",
-    tanggal: "2026-08-24",
-    jamMulai: "13:00",
-    jamSelesai: "15:00",
-    lokasi: "PPAG AG2U 06.01.02",
-  },
-  {
-    id: 10,
-    mataKuliah: "Pemrograman Berorientasi Objek",
-    kelas: "Kelas - C",
-    tanggal: "2026-08-25",
-    jamMulai: "08:00",
-    jamSelesai: "10:00",
-    lokasi: "Gedung 9 03.02.01",
-  },
-];
-
-const dosen = [
-  { id: 1, nama: "Dr. Budi Santoso, S.T., M.T." },
-  { id: 2, nama: "Dr. Andi Wijaya, S.Kom., M.Kom." },
-  { id: 3, nama: "Maria Natalia, S.T., M.T." },
-  { id: 4, nama: "Rizky Pratama, S.Kom., M.Kom." },
-];
-
 const formatTanggal = (tanggal: string) => {
-  const [tahun, bulan, hari] = tanggal.split("-");
-  return `${hari}-${bulan}-${tahun}`;
+  const parsedDate = new Date(tanggal);
+  if (Number.isNaN(parsedDate.getTime())) return tanggal;
+
+  return new Intl.DateTimeFormat("id-ID", {
+    weekday: "long",
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Jakarta",
+  }).format(parsedDate);
 };
+
+type SortColumn = "mataKuliah" | "kelas" | "tanggal" | "lokasi";
+function getSortValue(jadwal: JadwalUjianResponse, column: SortColumn): string {
+  switch (column) {
+    case "mataKuliah":
+      return jadwal.matakuliah.nama_mk;
+    case "kelas":
+      return jadwal.matakuliah.kelas
+        .map((kelas) => kelas.nama_kelas)
+        .join(", ");
+    case "tanggal":
+      return jadwal.tanggal;
+    case "lokasi":
+      return jadwal.ruangan.nama_ruangan;
+  }
+}
+
+function formatRentangJam(jadwal: JadwalUjianResponse): string {
+  return jadwal.jam_mulai && jadwal.jam_selesai
+    ? `${jadwal.jam_mulai} - ${jadwal.jam_selesai}`
+    : "Waktu belum ditentukan";
+}
 
 export default function JadwalUjian() {
+  const [dataJadwalUjian, setDataJadwalUjian] = useState<JadwalUjianResponse[]>(
+    [],
+  );
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [dosen, setDosen] = useState<namaDosen[]>([]);
+
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
@@ -159,54 +86,64 @@ export default function JadwalUjian() {
   const [selectedPengawas, setSelectedPengawas] = useState("");
 
   const [sortConfig, setSortConfig] = useState<{
-    key: keyof JadwalUjian;
+    key: SortColumn;
     direction: "asc" | "desc";
   }>({
     key: "tanggal",
     direction: "asc",
   });
 
-  const filteredJadwal = dataJadwalUjian.filter((jadwal) => {
-    const keyword = searchQuery.toLowerCase();
+  const keyword = searchQuery.toLowerCase();
+  const filteredJadwal = dataJadwalUjian.filter(
+    (jadwal) =>
+      jadwal.matakuliah.nama_mk.toLowerCase().includes(keyword) ||
+      jadwal.matakuliah.kelas.some((kelas) =>
+        kelas.nama_kelas.toLowerCase().includes(keyword),
+      ) ||
+      jadwal.ruangan.nama_ruangan.toLowerCase().includes(keyword) ||
+      jadwal.tanggal.includes(keyword),
+  );
 
-    return (
-      jadwal.mataKuliah.toLowerCase().includes(keyword) ||
-      jadwal.kelas.toLowerCase().includes(keyword) ||
-      jadwal.lokasi.toLowerCase().includes(keyword) ||
-      jadwal.tanggal.includes(keyword)
-    );
-  });
-
-  const handleSort = (key: keyof JadwalUjian) => {
+  const handleSort = (key: SortColumn) => {
     setSortConfig((current) => ({
       key,
       direction:
-        current.key === key && current.direction === "asc"
-          ? "desc"
-          : "asc",
+        current.key === key && current.direction === "asc" ? "desc" : "asc",
     }));
     setCurrentPage(1);
   };
 
   const sortedJadwal = [...filteredJadwal].sort((a, b) => {
-    const valueA = a[sortConfig.key];
-    const valueB = b[sortConfig.key];
-
-    const comparison = String(valueA).localeCompare(String(valueB), "id", {
-      numeric: true,
-      sensitivity: "base",
-    });
+    const comparison = getSortValue(a, sortConfig.key).localeCompare(
+      getSortValue(b, sortConfig.key),
+      "id",
+      {
+        numeric: true,
+        sensitivity: "base",
+      },
+    );
 
     return sortConfig.direction === "asc" ? comparison : -comparison;
   });
 
-  const totalPages = Math.max(1, Math.ceil(sortedJadwal.length / itemsPerPage),);
+  const totalPages = Math.max(1, Math.ceil(sortedJadwal.length / itemsPerPage));
   const startIndex = (currentPage - 1) * itemsPerPage;
-  const currentJadwal = sortedJadwal.slice(startIndex, startIndex + itemsPerPage,);
+  const currentJadwal = sortedJadwal.slice(
+    startIndex,
+    startIndex + itemsPerPage,
+  );
+  const selectedSchedule = dataJadwalUjian.find(
+    (jadwal) => String(jadwal.id_jadwalUjian) === selectedJadwal,
+  );
 
   const resetModal = () => {
     setSelectedJadwal("");
     setSelectedPengawas("");
+  };
+
+  const handleModalOpenChange = (open: boolean) => {
+    setIsModalOpen(open);
+    if (!open) resetModal();
   };
 
   const handleSubmitPengajuan = () => {
@@ -214,11 +151,27 @@ export default function JadwalUjian() {
 
     console.log({
       jadwalId: Number(selectedJadwal),
-      pengawasPenggantiId: Number(selectedPengawas),
+      pengawasPengganti: selectedPengawas,
     });
-    setIsModalOpen(false);
-    resetModal();
+    handleModalOpenChange(false);
   };
+
+  useEffect(() => {
+    async function loadJadwal() {
+      try {
+        const data = await fetchJadwalUjian();
+        setDataJadwalUjian(data.examSchedule);
+        setDosen(data.replacementLecturer);
+      } catch (error) {
+        setError(
+          error instanceof Error ? error.message : "Gagal memuat jadwal ujian",
+        );
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    void loadJadwal();
+  }, []);
 
   return (
     <div className="flex w-full flex-col gap-6 px-8 py-12">
@@ -309,35 +262,25 @@ export default function JadwalUjian() {
               </thead>
 
               <tbody>
-                {currentJadwal.map((jadwal) => (
-                  <tr
-                    key={jadwal.id}
-                    className="border-b border-[#E2E8F0] last:border-0"
-                  >
-                    <td className="px-4 py-6 text-center text-sm font-medium text-[#1E293B]">
-                      {jadwal.mataKuliah}
-                    </td>
-
-                    <td className="px-4 py-6 text-center text-sm text-[#475569]">
-                      {jadwal.kelas}
-                    </td>
-
-                    <td className="px-4 py-6 text-center text-sm text-[#475569]">
-                      <div className="flex flex-col gap-1">
-                        <span>{formatTanggal(jadwal.tanggal)}</span>
-                        <span>
-                          {jadwal.jamMulai} - {jadwal.jamSelesai}
-                        </span>
-                      </div>
-                    </td>
-
-                    <td className="px-4 py-6 text-center text-sm text-[#475569]">
-                      {jadwal.lokasi}
+                {isLoading ? (
+                  <tr>
+                    <td
+                      colSpan={4}
+                      className="py-12 text-center text-sm text-gray-400"
+                    >
+                      Memuat jadwal ujian...
                     </td>
                   </tr>
-                ))}
-
-                {filteredJadwal.length === 0 && (
+                ) : error ? (
+                  <tr>
+                    <td
+                      colSpan={4}
+                      className="py-12 text-center text-sm text-red-500"
+                    >
+                      {error}
+                    </td>
+                  </tr>
+                ) : currentJadwal.length === 0 ? (
                   <tr>
                     <td
                       colSpan={4}
@@ -346,6 +289,32 @@ export default function JadwalUjian() {
                       Jadwal ujian tidak ditemukan.
                     </td>
                   </tr>
+                ) : (
+                  currentJadwal.map((jadwal) => (
+                    <tr
+                      key={jadwal.id_jadwalUjian}
+                      className="border-b border-[#E2E8F0] last:border-0"
+                    >
+                      <td className="px-4 py-6 text-center text-sm font-medium text-[#1E293B]">
+                        {jadwal.matakuliah.nama_mk}
+                      </td>
+
+                      <td className="px-4 py-6 text-center text-sm text-[#475569]">
+                        {getSortValue(jadwal, "kelas")}
+                      </td>
+
+                      <td className="px-4 py-6 text-center text-sm text-[#475569]">
+                        <div className="flex flex-col gap-1">
+                          <span>{formatTanggal(jadwal.tanggal)}</span>
+                          <span>{formatRentangJam(jadwal)}</span>
+                        </div>
+                      </td>
+
+                      <td className="px-4 py-6 text-center text-sm text-[#475569]">
+                        {jadwal.ruangan.nama_ruangan}
+                      </td>
+                    </tr>
+                  ))
                 )}
               </tbody>
             </table>
@@ -401,32 +370,29 @@ export default function JadwalUjian() {
                 />
               </PaginationItem>
 
-              {Array.from(
-                { length: totalPages },
-                (_, index) => index + 1,
-              ).map((page) => (
-                <PaginationItem key={page}>
-                  <PaginationLink
-                    href="#"
-                    isActive={page === currentPage}
-                    onClick={(event) => {
-                      event.preventDefault();
-                      setCurrentPage(page);
-                    }}
-                  >
-                    {page}
-                  </PaginationLink>
-                </PaginationItem>
-              ))}
+              {Array.from({ length: totalPages }, (_, index) => index + 1).map(
+                (page) => (
+                  <PaginationItem key={page}>
+                    <PaginationLink
+                      href="#"
+                      isActive={page === currentPage}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        setCurrentPage(page);
+                      }}
+                    >
+                      {page}
+                    </PaginationLink>
+                  </PaginationItem>
+                ),
+              )}
 
               <PaginationItem>
                 <PaginationNext
                   href="#"
                   onClick={(event) => {
                     event.preventDefault();
-                    setCurrentPage((page) =>
-                      Math.min(totalPages, page + 1),
-                    );
+                    setCurrentPage((page) => Math.min(totalPages, page + 1));
                   }}
                   className={
                     currentPage === totalPages
@@ -442,76 +408,66 @@ export default function JadwalUjian() {
 
       <Dialog
         open={isModalOpen}
-        onOpenChange={(open) => {
-          setIsModalOpen(open);
-          if (!open) {
-            resetModal();
-          }
-        }}
+        onOpenChange={handleModalOpenChange}
       >
         <DialogContent className="sm:max-w-[500px]">
           <DialogHeader>
             <DialogTitle>Pengajuan Pergantian Pengawas</DialogTitle>
 
             <DialogDescription>
-              Pilih jadwal ujian yang ingin diajukan untuk pergantian pengwas
+              Pilih jadwal ujian yang ingin diajukan untuk pergantian pengawas
             </DialogDescription>
           </DialogHeader>
 
           <div className="flex flex-col gap-5 py-2">
             <div className="flex flex-col gap-2">
-              <label className="text-sm font-medium">
-                Jadwal Ujian
-              </label>
+              <label className="text-sm font-medium">Jadwal Ujian</label>
 
               <Select
                 value={selectedJadwal}
-                onValueChange={(value) =>
-                  setSelectedJadwal(value ?? "")
-                }
+                onValueChange={(value) => setSelectedJadwal(value ?? "")}
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Pilih jadwal ujian" />
+                  <SelectValue placeholder="Pilih jadwal ujian">
+                    {selectedSchedule &&
+                      `${selectedSchedule.matakuliah.nama_mk} - ${formatTanggal(selectedSchedule.tanggal)}`}
+                  </SelectValue>
                 </SelectTrigger>
 
                 <SelectContent>
                   {dataJadwalUjian.map((jadwal) => (
                     <SelectItem
-                      key={jadwal.id}
-                      value={String(jadwal.id)}
+                      key={jadwal.id_jadwalUjian}
+                      value={String(jadwal.id_jadwalUjian)}
                     >
-                      {jadwal.mataKuliah} - {formatTanggal(jadwal.tanggal)}
+                      {jadwal.matakuliah.nama_mk} -{" "}
+                      {formatTanggal(jadwal.tanggal)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
 
-            {selectedJadwal && (
+            {selectedSchedule && (
               <div className="rounded-lg bg-gray-50 p-3 text-sm">
-                {dataJadwalUjian
-                  .filter((jadwal) => jadwal.id === Number(selectedJadwal),).map((jadwal) => (
-                    <div
-                      key={jadwal.id}
-                      className="flex flex-col gap-1"
-                    >
-                      <p className="font-medium">
-                        {jadwal.mataKuliah}
-                      </p>
+                <div className="flex flex-col gap-1">
+                  <p className="font-medium">
+                    {selectedSchedule.matakuliah.nama_mk}
+                  </p>
 
-                      <p className="text-gray-500">
-                        {jadwal.kelas}
-                      </p>
+                  <p className="text-gray-500">
+                    Kelas {getSortValue(selectedSchedule, "kelas")}
+                  </p>
 
-                      <p className="text-gray-500">
-                        {formatTanggal(jadwal.tanggal)} ·{" "}
-                        {jadwal.jamMulai} - {jadwal.jamSelesai}
-                      </p>
-                      <p className="text-gray-500">
-                        {jadwal.lokasi}
-                      </p>
-                    </div>
-                  ))}
+                  <p className="text-gray-500">
+                    {selectedSchedule.ruangan.nama_ruangan}
+                  </p>
+
+                  <p className="text-gray-500">
+                    {formatTanggal(selectedSchedule.tanggal)} ·{" "}
+                    {formatRentangJam(selectedSchedule)}
+                  </p>
+                </div>
               </div>
             )}
 
@@ -522,21 +478,20 @@ export default function JadwalUjian() {
 
               <Select
                 value={selectedPengawas}
-                onValueChange={(value) =>
-                  setSelectedPengawas(value ?? "")
-                }
+                onValueChange={(value) => setSelectedPengawas(value ?? "")}
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Pilih kandidat pengawas" />
+                  <SelectValue placeholder="Pilih kandidat pengawas"/>
                 </SelectTrigger>
 
-                <SelectContent>
+                <SelectContent className="[&_.lucide-check]:hidden">
                   {dosen.map((pengawas) => (
                     <SelectItem
-                      key={pengawas.id}
-                      value={String(pengawas.id)}
+                      className="pr-2"
+                      key={pengawas.pengguna.nama_lengkap}
+                      value={pengawas.pengguna.nama_lengkap}
                     >
-                      {pengawas.nama}
+                      {pengawas.pengguna.nama_lengkap}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -548,7 +503,7 @@ export default function JadwalUjian() {
             <Button
               variant="outline"
               type="button"
-              onClick={() => setIsModalOpen(false)}
+              onClick={() => handleModalOpenChange(false)}
             >
               Batal
             </Button>
