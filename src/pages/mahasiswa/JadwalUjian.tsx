@@ -1,10 +1,10 @@
 import {Card, CardContent, CardHeader} from "@/components/card/Card.tsx";
-import {Check, Filter, Funnel, Search} from "lucide-react";
+import {Check, Filter, Search} from "lucide-react";
 import {Input} from "@/components/ui/input.tsx";
 import {Table, TableBody, TableHead, TableCell, TableRow, TableHeader} from "@/components/ui/table.tsx";
 import {
     Pagination,
-    PaginationContent, PaginationEllipsis,
+    PaginationContent,
     PaginationItem,
     PaginationLink, PaginationNext,
     PaginationPrevious
@@ -48,11 +48,10 @@ interface jadwalUjianItem {
     endTime: string;
     room: string;
 }
-function formatTime(isoString: string):string{
-    const date = new Date(isoString);
-    const hours = String(date.getHours()).padStart(2, "0");
-    const minute = String(date.getMinutes()).padStart(2, "0");
-    return `${hours}:${minute}`;
+function formatTime(value: string | null | undefined): string {
+    if (!value) return "Jam belum tersedia";
+
+   return value.trim().slice(0,5);
 }
 function formatDate(isoString: string):string{
     return new Date(isoString).toLocaleDateString("id-ID", {
@@ -100,13 +99,13 @@ export default function JadwalUjian() {
         fetchJadwalUjian().then(setJadwal).catch(console.error);
     },[]);
     return (
-        <main className="flex flex-col gap-6 p-8">
+        <main className="flex flex-col min-h-screen gap-6 p-8">
             <header className="flex flex-col gap-1">
                 <h1 className="text-2xl font-bold tracking-wide">Jadwal Ujian</h1>
                 <p className="text-sm font-medium text-[#94A3B8]">Lihat jadwal ujianmu di semester ini</p>
             </header>
-            <div>
-                <Card variant={"default"}>
+            <div className="flex-1 flex flex-col">
+                <Card variant={"default"} className="flex flex-col flex-1">
                     <CardHeader className="text-base flex justify-between items-center">
                         <div className="relative flex items-center gap-3">
                             <Search className="w-4 h-4 absolute left-1.5 "/>
@@ -214,7 +213,7 @@ export default function JadwalUjian() {
                             </PopoverContent>
                         </Popover>
                     </CardHeader>
-                    <CardContent className="flex flex-col gap-8">
+                    <CardContent className="flex flex-col gap-8 p-6 ">
                         <Table>
                             <TableHeader>
                                 <TableRow className="text-[15px] text-[#64748B] font-semibold">
@@ -237,7 +236,7 @@ export default function JadwalUjian() {
                                 ))}
                             </TableBody>
                         </Table>
-                        <div className="flex items-center justify-between w-full">
+                        <div className="flex items-center justify-between w-full mt-auto shrink-0">
                             <div className="flex items-center gap-2">
                                 <Field orientation="horizontal"  className="w-fit">
                                     <FieldLabel htmlFor="totalRow">Tampilkan</FieldLabel>

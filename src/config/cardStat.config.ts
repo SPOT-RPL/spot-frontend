@@ -49,28 +49,28 @@ class MahasiswaCardStat implements getCardConfig{
                     statistic:30,
                     unit:"Mata Kuliah",
                     icon: PiChalkboardLight,
-                    path:"/mahasisa/MataKuliah"
+                    path:"/mahasiswa/mata-kuliah"
                 },
                 {
                     title:"TUGAS BESAR",
                     statistic:30,
                     unit:"Mata Kuliah",
                     icon: PiStudent,
-                    path:"/mahasiswa/TugasBesar"
+                    path:"/mahasiswa/tugas-besar"
                 },
                 {
                     title:"PRESENTASI TERJADWAL",
                     statistic:20,
                     unit:"Presentasi",
                     icon: BookText,
-                    path:"/mahasiswa/TugasBesar/Jadwal"
+                    path:`/mahasiswa/tugas-besar/`
                 },
                 {
                     title:"KELOMPOK TUGAS BESAR",
                     statistic:3/5,
                     unit:"Tugas Besar",
                     icon: BookText,
-                    path:"/mahasiswa/MataKuliah"
+                    path:"/mahasiswa/tugas-besar"
                 }
             ]
         }

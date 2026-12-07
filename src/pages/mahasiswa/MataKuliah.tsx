@@ -1,5 +1,5 @@
 import {Card, CardContent, CardHeader} from "@/components/card/Card.tsx";
-import {Funnel, Search} from "lucide-react";
+import {Check, Filter, Search} from "lucide-react";
 import {Input} from "@/components/ui/input.tsx";
 import {Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select.tsx";
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from "@/components/ui/table.tsx";
@@ -12,8 +12,25 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination.tsx";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogDescription,
+  DialogTitle
+} from "@/components/ui/dialog.tsx";
 import { useEffect, useState } from "react";
 import {apiFetch} from "@/lib/apiFetch.ts";
+import {
+  Popover,
+  PopoverContent,
+  PopoverDescription,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverTrigger
+} from "@/components/ui/popover.tsx";
+import {Button} from "@/components/ui/button.tsx";
 interface mataKuliahResponse {
   kode_mk: string;
   nama_mk: string;
@@ -45,6 +62,7 @@ async function fetchMataKuliah() {
     })),
   }));
 }
+
 async function saveMataKuliah(classIds: number[]) {
   const res = await apiFetch(`/api/student/course-taken`, {
     method: "POST",
@@ -65,9 +83,6 @@ export default function MataKuliah() {
   const [mataKuliah, setMataKuliah] = useState<mataKuliahItem[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const query=searchQuery.trim().toLocaleLowerCase("id-ID");
-  const filteredMatkul=mataKuliah.filter((item) =>
-    item.title.toLocaleLowerCase("id-ID").includes(query)
-  )
   const [selectedClasses, setSelectedClasses] = useState<
     Record<string, string>
   >({});
@@ -77,40 +92,117 @@ export default function MataKuliah() {
   const [isSaving, setIsSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const selectedCourses=mataKuliah.filter((item) =>
+      checkedCourses[item.kode_mk] && selectedClasses[item.kode_mk]
+  )
   useEffect(() => {
         fetchMataKuliah()
             .then(setMataKuliah)
             .catch(console.error);
     }, []);
+  interface takenCourseResponse {
+    kode_mk: string;
+    kelas: {
+      id_kelas: number;
+      nama_kelas: string;
+    }[];
+  }
 
-    async function handleSave() {
-        const classIds = mataKuliah
-            .filter((item) => checkedCourses[item.kode_mk])
-            .map((item) => Number(selectedClasses[item.kode_mk]))
-            .filter(Number.isInteger);
+  const [savedCourseCodes, setSavedCourseCodes] = useState<Set<string>>(
+      new Set(),
+  );
 
-    if (classIds.length === 0) {
+  useEffect(() => {
+    async function loadCourses() {
+      const [allCourses, savedResponse] = await Promise.all([
+        fetchMataKuliah(),
+        apiFetch("/api/student/courses"),
+      ]);
+
+      if (!savedResponse.ok) {
+        throw new Error(`Gagal memuat mata kuliah tersimpan (${savedResponse.status})`);
+      }
+
+      const savedCourses: takenCourseResponse[] = await savedResponse.json();
+
+      const savedClasses = Object.fromEntries(
+          savedCourses.map((course) => [
+            course.kode_mk,
+            String(course.kelas[0].id_kelas),
+          ]),
+      );
+
+      const savedChecks = Object.fromEntries(
+          savedCourses.map((course) => [course.kode_mk, true]),
+      );
+
+      setMataKuliah(allCourses);
+      setSelectedClasses(savedClasses);
+      setCheckedCourses(savedChecks);
+      setSavedCourseCodes(new Set(savedCourses.map((course) => course.kode_mk)));
+    }
+
+    loadCourses().catch(console.error);
+  }, []);
+  function handleSaveClick() {
+    if (selectedCourses.length === 0) {
       setSaveError("Pilih kelas dan centang mata kuliah yang ingin diambil.");
       setSaveMessage(null);
       return;
     }
 
-    try {
-      setIsSaving(true);
-      setSaveError(null);
-      setSaveMessage(null);
-      const result = await saveMataKuliah(classIds);
-      setSaveMessage(`${result.count} kelas berhasil disimpan.`);
-      setCheckedCourses({});
-    } catch (error) {
-      setSaveError(
-        error instanceof Error ? error.message : "Gagal menyimpan mata kuliah.",
-      );
-    } finally {
-      setIsSaving(false);
-    }
+    setSaveError(null);
+    setSaveMessage(null);
+    setIsConfirmOpen(true);
   }
+    async function confirmSave() {
+      const classIds = selectedCourses
+          .map((item) => Number(selectedClasses[item.kode_mk]))
+          .filter(Number.isInteger);
 
+      try {
+        setIsSaving(true);
+        const result = await saveMataKuliah(classIds);
+
+        setSaveMessage(`${result.count} kelas berhasil disimpan.`);
+        setCheckedCourses({});
+        setIsConfirmOpen(false);
+      } catch (error) {
+        setSaveError(
+            error instanceof Error ? error.message : "Gagal menyimpan mata kuliah.",
+        );
+      } finally {
+        setIsSaving(false);
+      }
+  }
+  // filter
+  const [selectedStatus, setSelectedStatus]=useState("Semua Kelas");
+  const filteredMatkul = mataKuliah.filter((item) => {
+    const jadwalSearched=item.title.toLocaleLowerCase("id-ID").includes(query);
+    const chosenClass = item.classes.find(
+        (kelas) => String(kelas.id_kelas) === selectedClasses[item.kode_mk],
+    )?.nama_kelas;
+    const matchesClass =
+        selectedStatus === "Semua Kelas" ||
+        chosenClass === selectedStatus;
+    return jadwalSearched && matchesClass;
+  });
+  const isSelectedA=selectedStatus==="A";
+  const isSelectedB=selectedStatus==="B";
+  const jumlahKlsA = mataKuliah.filter((item) =>
+      item.classes.some(
+          (kelas) =>
+              kelas.nama_kelas === selectedStatus,
+      ),
+  ).length;
+  const jumlahKlsB = mataKuliah.filter((item) =>
+      item.classes.some(
+          (kelas) =>
+              kelas.nama_kelas === selectedStatus,
+      ),
+  ).length;
+  // pagination
   const totalMatkul = filteredMatkul.length;
   const totalPages = Math.max(1, Math.ceil(totalMatkul / pageSize));
   const paginatedMatkul = filteredMatkul.slice(
@@ -118,7 +210,41 @@ export default function MataKuliah() {
     currentPage * pageSize,
   );
   return (
-    <main className="flex flex-col p-8 gap-8">
+    <main className="flex flex-col p-8 gap-8 min-h-screen">
+      {/*dialog konfirmasi*/}
+      <Dialog open={isConfirmOpen}
+              onOpenChange={setIsConfirmOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Konfirmasi pilihan mata kuliah</DialogTitle>
+            <DialogDescription>
+              Anda akan menyimpan {selectedCourses.length} mata kuliah untuk semester ini:
+            </DialogDescription>
+          </DialogHeader>
+          <div className="rounded-xl border bg-slate-50 p-4">
+            {selectedCourses.map((item) => {
+              const namaKelas = item.classes.find(
+                  (kelas)=>String(kelas.id_kelas)===selectedClasses[item.kode_mk],
+              )?.nama_kelas;
+              return(
+                  <p key={item.kode_mk}>
+                    {item.title}<span className="text-slate-500"> (kelas {namaKelas})</span>
+                  </p>
+              )
+            })}
+          </div>
+          <DialogFooter>
+            <button type="button" onClick={()=>setIsConfirmOpen(false)} disabled={isSaving}>batal</button>
+            <button
+                type="button"
+                onClick={confirmSave}
+                disabled={isSaving}
+            >
+              {isSaving ? "Menyimpan..." : "Simpan"}
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <header className="flex flex-col gap-1">
         <h1 className="font-bold text-2xl tracking-wide">Mata Kuliah</h1>
         <p className="text-sm font-medium text-[#94A3B8]">
@@ -139,19 +265,110 @@ export default function MataKuliah() {
               />
             </div>
             <div className="ml-3">
-              <Select>
-                <SelectTrigger
-                  icon={<Funnel className="w-4 h-4 text-black" />}
-                  className="bg-[#CBD5E1]/60"
-                >
-                  <SelectValue className="font-semibold text-[#1E1E1E]">
-                    Filter
-                  </SelectValue>
-                </SelectTrigger>
-              </Select>
+              <Popover>
+                <PopoverTrigger
+                    render={
+                      <Button variant="secondary">
+                    <span className="flex items-center text-[#1e1e1e] gap-2 font-bold">
+                      <Filter size={15} />
+                      Filter
+                    </span>
+                      </Button>
+                    }
+                />
+
+                <PopoverContent align="end">
+                  <PopoverHeader className="flex flex-row justify-between items-center">
+                    <div>
+                      <PopoverTitle>Filter Status</PopoverTitle>
+                      <PopoverDescription>
+                        Pilih Kelas Mata Kuliah
+                      </PopoverDescription>
+                    </div>
+
+                    <Button
+                        variant="ghost"
+                        className="font-bold text-xs text-[#4D77D7] uppercase tracking-widest"
+                        onClick={() => {
+                          setSelectedStatus("Semua Kelas");
+                          setCurrentPage(1);
+                        }}
+                    >
+                      RESET
+                    </Button>
+                  </PopoverHeader>
+
+                  <div className="w-full bg-gray-200 h-px rounded-sm my-1"></div>
+                  <div className="flex w-full gap-0.5 flex-col">
+                    <Button
+                        variant="ghost"
+                        className="bg-gray-200/50 w-full flex px-2.5 py-2 justify-between"
+                        onClick={() => {
+                          setSelectedStatus("Semua Kelas");
+                          setCurrentPage(1);
+                        }}
+                    >
+                      <div className="flex flex-row items-center gap-2">
+                        <div className="w-2 h-2 rounded-sm bg-gray-400"></div>
+                        <div className="font-semibold text-xs text-gray-900">
+                          Semua Status
+                        </div>
+                      </div>
+                    </Button>
+                    <Button
+                        variant="ghost"
+                        className={`w-full flex justify-between px-2.5 py-2 ${
+                            isSelectedA
+                                ? "bg-[#EFF6FF] text-[#2563EB]"
+                                : "bg-gray-200/20 hover:bg-gray-300/30"
+                        }`}
+                        onClick={() => {
+                          setSelectedStatus("A");
+                          setCurrentPage(1);
+                        }}
+                    >
+                      <div className="flex flex-row items-center gap-2">
+                        <div className="w-2 h-2 rounded-sm bg-yellow-400"></div>
+                        <div className="font-semibold text-xs text-gray-700">
+                          Kelas A
+                        </div>
+                        <div>
+                          {isSelectedA && <Check size={16} className="text-[#2563EB]" />}
+                        </div>
+                      </div>
+                      <div className="pr-1 text-gray-400">
+                        {jumlahKlsA}
+                      </div>
+                    </Button>
+                    <Button
+                        variant="ghost"
+                        className={`w-full flex justify-between px-2.5 py-2 ${
+                            isSelectedB
+                                ? "bg-[#EFF6FF] text-[#2563EB]"
+                                : "bg-gray-200/20 hover:bg-gray-300/30"
+                        }`}
+                        onClick={() => {
+                          setSelectedStatus("B");
+                          setCurrentPage(1);
+                        }}
+                    >
+                      <div className="flex flex-row items-center gap-2">
+                        <div className="w-2 h-2 rounded-sm bg-blue-400"></div>
+                        <div className="font-semibold text-xs text-gray-700">
+                          Kelas B
+                        </div>
+                        <div>
+                          {isSelectedB && <Check size={16} className="text-[#2563EB]" />}
+                        </div>
+                      </div>
+                      <div className="pr-1 text-gray-400">{jumlahKlsB}</div>
+                    </Button>
+                  </div>
+                </PopoverContent>
+              </Popover>
             </div>
           </CardHeader>
-          <CardContent className="flex flex-col gap-8 px-6 py-4">
+          <CardContent className="flex flex-1 flex-col gap-8 px-6 py-4">
             <Table>
               <TableHeader>
                 <TableRow className="text-[15px] text-[#64748B] font-semibold">
@@ -166,12 +383,14 @@ export default function MataKuliah() {
                   const selectedClassName = item.classes.find(
                     (kelas) => String(kelas.id_kelas) === selectedClass,
                   )?.nama_kelas;
+                  const isSaved = savedCourseCodes.has(item.kode_mk);
                   return (
                     <TableRow key={item.kode_mk}>
                       <TableCell>{item.title}</TableCell>
                       <TableCell>
                         <Select
                           value={selectedClass}
+                          disabled={isSaved}
                           onValueChange={(value) => {
                             if (value) {
                               setSelectedClasses((prev) => ({
@@ -202,13 +421,13 @@ export default function MataKuliah() {
                       <TableCell>
                         <input
                           type="checkbox"
-                          disabled={!selectedClass}
-                          checked={checkedCourses[item.kode_mk]}
+                          checked={Boolean(checkedCourses[item.kode_mk])}
+                          disabled={!selectedClass || isSaved}
                           onChange={(event) =>
-                            setCheckedCourses((prev) => ({
-                              ...prev,
-                              [item.kode_mk]: event.target.checked,
-                            }))
+                              setCheckedCourses((prev) => ({
+                                ...prev,
+                                [item.kode_mk]: event.target.checked,
+                              }))
                           }
                           className="size-4 accent-[#3B82F6] cursor-pointer disabled:cursor-not-allowed"
                         />
@@ -219,7 +438,7 @@ export default function MataKuliah() {
               </TableBody>
             </Table>
 
-            <div className="flex items-center justify-end gap-3">
+            <div className="flex items-center justify-end gap-3 shrink-0">
               {saveError && (
                 <span className="text-sm text-red-600">{saveError}</span>
               )}
@@ -228,7 +447,7 @@ export default function MataKuliah() {
               )}
               <button
                 type="button"
-                onClick={handleSave}
+                onClick={handleSaveClick}
                 disabled={isSaving}
                 className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
               >
@@ -236,7 +455,7 @@ export default function MataKuliah() {
               </button>
             </div>
 
-            <div className="flex items-center justify-between w-full">
+            <div className="flex items-center justify-between w-full mt-auto shrink-0">
               <div className="flex items-center gap-2">
                 <Field orientation="horizontal" className="w-fill">
                   <FieldLabel htmlFor="totalRow">Tampilkan</FieldLabel>

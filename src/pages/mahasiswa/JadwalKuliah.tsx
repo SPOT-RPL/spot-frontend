@@ -1,6 +1,6 @@
 import {Kalender} from "@/components/calendar/Kalender.tsx";
 import {useCallback} from "react";
-import type {hariKuliah, CardJadwal} from "@/types/cardJadwal.types.ts";
+import type {CardJadwal} from "@/types/cardJadwal.types.ts";
 import {apiFetch} from "@/lib/apiFetch.ts";
 interface jadwalKuliahResponse{
     kelas:{
@@ -13,7 +13,7 @@ interface jadwalKuliahResponse{
             }
         }
         jadwalKuliah:{
-            hari: hariKuliah;
+            hari: string;
             jam_mulai:string;
             jam_akhir:string;
             // ruangan:{
@@ -22,11 +22,11 @@ interface jadwalKuliahResponse{
         }[];
     }
 }
-function formatTime(isoString: string):string{
-    const date = new Date(isoString);
-    const hours = String(date.getHours()).padStart(2, "0");
-    const minute = String(date.getMinutes()).padStart(2, "0");
-    return `${hours}:${minute}`;
+function formatTime(value: string | null | undefined): string {
+    if (!value) return "Jam belum tersedia";
+
+    const match = value.match(/(?:T)?(\d{2}):(\d{2})/);
+    return match ? `${match[1]}:${match[2]}` : "Jam belum tersedia";
 }
 async function fetchJadwalKuliah(): Promise<CardJadwal[]> {
     const res=await apiFetch("/api/student/class-schedules")
