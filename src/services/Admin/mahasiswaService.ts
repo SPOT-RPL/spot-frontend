@@ -1,4 +1,4 @@
-import { getCookie } from "@/lib/cookies";
+import { apiFetch } from "@/lib/apiFetch";
 import type {
   AddMahasiswaPayload,
   AddMahasiswaResponse,
@@ -7,14 +7,8 @@ import type {
 } from "@/types/Admin/mahasiswa";
 
 export async function fetchMahasiswa(): Promise<MahasiswaResponse[]> {
-  const token = getCookie("accessToken");
-
-  const response = await fetch("/api/admin/student", {
+  const response = await apiFetch("/api/admin/student", {
     method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
   });
 
   const data = await response.json();
@@ -53,23 +47,36 @@ export async function fetchMahasiswa(): Promise<MahasiswaResponse[]> {
 export async function addMahasiswa(
   payload: AddMahasiswaPayload,
 ): Promise<AddMahasiswaResponse> {
-  const token = getCookie("accessToken");
-
-  const response = await fetch("/api/admin/addStudent", {
+  const response = await apiFetch("/api/admin/student", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: JSON.stringify(payload),
+    body: JSON.stringify({
+      npm: payload.npm,
+      email: payload.email,
+      fullName: payload.nama_lengkap,
+    }),
   });
 
   const data = await response.json();
   if (!response.ok) {
-    throw new Error(data.message || data.error || "Gagal menambahkan mahasiswa");
+    throw new Error(
+      data.message || data.error || "Gagal menambahkan mahasiswa",
+    );
   }
 
   return data;
 }
 
-export const tambahMahasiswa = addMahasiswa;
+export async function importMahasiswaFIle(file: File): Promise<void> {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const response = await apiFetch("/api/admin/student/import-file", {
+    method: "POST",
+    body: formData,
+  });
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    throw new Error(data?.message || data?.error || `HTTP ${response.status}`);
+  }
+}
