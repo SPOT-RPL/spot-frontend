@@ -18,7 +18,7 @@ const hours = [
 ];
 
 const startHour = 6;
-const rowHeight = 160;
+const rowHeight = 90;
 interface ConflictGroup {
   startTime: string;
   endTime: string;
@@ -250,9 +250,9 @@ export function KalenderTubes({ fetchSchedules, onSlotClick }: KalenderProps) {
                       {schedule.startTime} - {schedule.endTime}
                     </span>
 
-                    {schedule.room && (
+                    {schedule.location && (
                       <span className="text-[10px] text-gray-400">
-                        {schedule.room}
+                        {schedule.location}
                       </span>
                     )}
                   </div>
@@ -295,9 +295,9 @@ export function KalenderTubes({ fetchSchedules, onSlotClick }: KalenderProps) {
                             {schedule.startTime} - {schedule.endTime}
                           </span>
 
-                          {schedule.room && (
+                          {schedule.location && (
                             <span className="text-[10px] text-gray-400">
-                              {schedule.room}
+                              {schedule.location}
                             </span>
                           )}
                         </div>

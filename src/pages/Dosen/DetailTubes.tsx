@@ -458,21 +458,6 @@ export default function DetailTubes() {
     setEditingGroup(null);
   };
 
-  const openScheduleDialog = () => {
-    if (!editingGroup) return;
-
-    setScheduleDraft(
-      editingGroup.jadwal
-        ? { ...editingGroup.jadwal }
-        : {
-            tanggal: "2026-10-29",
-            jamMulai: "09:30",
-            ruangan: "",
-          },
-    );
-    setIsScheduleDialogOpen(true);
-  };
-
   const handleSaveSchedule = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!editingGroup) return;
@@ -1086,7 +1071,7 @@ export default function DetailTubes() {
       )}
 
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent className="max-h-[90vh] max-w-[560px] gap-4 overflow-y-auto p-6">
+        <DialogContent className="max-h-[90vh] max-w-[560px] gap-4 overflow-y-hidden p-6">
           {editingGroup && (
             <>
               <DialogHeader className="border-b border-[#F1F5F9] pb-4">
@@ -1152,7 +1137,11 @@ export default function DetailTubes() {
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={openScheduleDialog}
+                    onClick={() =>
+                      navigate(
+                        `/dosen/tugas-besar/details/${detailTubes.id}/lihat-jadwal-kelompok`,
+                      )
+                    }
                     className="h-9 shrink-0 rounded-lg border-[#E2E8F0] bg-white px-3 text-[12px]"
                   >
                     Atur Jadwal
@@ -1356,7 +1345,7 @@ export default function DetailTubes() {
                 required
                 value={scheduleDraft.tanggal}
                 onChange={(event) =>
-                  setScheduleDraft((current) => ({
+                  setScheduleDraft((current) => ( {
                     ...current,
                     tanggal: event.target.value,
                   }))
