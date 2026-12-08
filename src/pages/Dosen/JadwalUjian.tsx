@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Search, InfoIcon, ArrowUpDown } from "lucide-react";
 import { fetchJadwalUjian } from "@/services/Dosen/jadwal";
 import type { JadwalUjianResponse } from "@/types/Dosen/jadwalMengajar";
-import type { namaDosen } from "@/types/Dosen/dosen";
+import type { NamaDosen } from "@/types/Dosen/dosen";
 
 import {
   Dialog,
@@ -75,7 +75,7 @@ export default function JadwalUjian() {
   );
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
-  const [dosen, setDosen] = useState<namaDosen[]>([]);
+  const dosen: NamaDosen[] = [];
 
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
@@ -160,8 +160,7 @@ export default function JadwalUjian() {
     async function loadJadwal() {
       try {
         const data = await fetchJadwalUjian();
-        setDataJadwalUjian(data.examSchedule);
-        setDosen(data.replacementLecturer);
+        setDataJadwalUjian(data);
       } catch (error) {
         setError(
           error instanceof Error ? error.message : "Gagal memuat jadwal ujian",

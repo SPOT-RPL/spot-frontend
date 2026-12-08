@@ -17,23 +17,6 @@ export function StatCard({item}: {item: CardDetails}) {
                     <span className="text-sm font-medium tracking-light text-[#757575]">{item.unit}</span>
                 </div>
             </div>
-        {/*    footer card*/}
-            <div className="py-4 px-3">
-                {item.path ? (
-                    <Link
-                        to={item.path}
-                        className="flex items-center justify-between text-xs font-semibold text-gray-500 hover:text-blue-600 transition"
-                    >
-                        <span>Lihat lebih lengkap</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
-                ) : (
-                    <div className="flex items-center justify-between text-xs font-semibold text-gray-400">
-                        <span>Lihat lebih lengkap</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                    </div>
-                )}
-            </div>
         </div>
     )
 }

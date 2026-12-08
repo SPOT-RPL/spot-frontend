@@ -1,242 +1,203 @@
-import { useMemo } from "react";
+import { useEffect, useState } from "react";
 import { getCard } from "@/config/cardStat.config.ts";
 import Card from "@/components/card/Card";
 import { StatCard } from "@/components/card/StatCard";
-
+import { fetchDashboardDosen } from "@/services/Dosen/jadwal";
 import {
-  ArrowRight,
-  CalendarCheck2,
   CalendarArrowRightIcon,
+  TimerReset,
+  PresentationIcon,
   Clock3,
-  Code2,
-  Database,
   Users,
 } from "lucide-react";
-import {useAuth} from "@/context/AuthContext.tsx";
+import { useAuth } from "@/context/AuthContext.tsx";
 
+function formatTanggal(tanggal: string): string {
+  return new Intl.DateTimeFormat("id-ID", {
+    weekday: "long",
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Jakarta",
+  }).format(new Date(tanggal));
+}
 
-
-const jadwalPresentasi = [
-  {
-    id: 1,
-    title: "Rekayasa Perangkat Lunak",
-    date: "Kamis, 26 November 2026",
-    startTime: "09:00",
-    endTime: "09:30",
-    group: "Kelompok 1",
-    icon: Code2,
-    color: "bg-blue-100 text-blue-600",
-  },
-  {
-    id: 2,
-    title: "Basis Data",
-    date: "Kamis, 26 November 2026",
-    startTime: "10:30",
-    endTime: "11:00",
-    group: "Kelompok 2",
-    icon: Database,
-    color: "bg-emerald-100 text-emerald-600",
-  },
-  {
-    id: 3,
-    title: "Rekayasa Perangkat Lunak",
-    date: "Jumat, 27 November 2026",
-    startTime: "11:00",
-    endTime: "11:30",
-    group: "Kelompok 3",
-    icon: Code2,
-    color: "bg-blue-100 text-blue-600",
-  },
-  {
-    id: 4,
-    title: "Basis Data",
-    date: "Jumat, 27 November 2026",
-    startTime: "11:30",
-    endTime: "12:00",
-    group: "Kelompok 4",
-    icon: Database,
-    color: "bg-emerald-100 text-emerald-600",
-  },
-];
-
-const aktivitasTerakhir = [
-  {
-    id: 1,
-    title: "Jadwal Presentasi Ditentukan",
-    course: "IF101 - Rekayasa Perangkat Lunak",
-    datetime: "14 Oktober 2026, 13:00",
-    timeAgo: "Kemarin",
-    icon: CalendarCheck2,
-    color: "bg-green-100 text-green-600",
-  },
-  {
-    id: 2,
-    title: "Jadwal Presentasi Ditentukan",
-    course: "IF102 - Basis Data",
-    datetime: "14 Oktober 2026, 13:00",
-    timeAgo: "Kemarin",
-    icon: CalendarCheck2,
-    color: "bg-green-100 text-green-600",
-  },
-  {
-    id: 3,
-    title: "Jadwal Presentasi Diubah",
-    course: "IF103 - Pemrograman Berbasis Web",
-    datetime: "12 Oktober 2026, 12:00",
-    timeAgo: "3 hari lalu",
-    icon: CalendarArrowRightIcon,
-    color: "bg-amber-100 text-amber-500",
-  },
-  {
-    id: 4,
-    title: "Jadwal Presentasi Diubah",
-    course: "IF104 - Keamanan Informasi",
-    datetime: "12 Oktober 2026, 12:00",
-    timeAgo: "3 hari lalu",
-    icon: CalendarArrowRightIcon,
-    color: "bg-amber-100 text-amber-500",
-  },
-  {
-    id: 5,
-    title: "Jadwal Presentasi Ditentukan",
-    course: "IF105 - Sistem Operasi",
-    datetime: "11 Oktober 2026, 10:00",
-    timeAgo: "4 hari lalu",
-    icon: CalendarCheck2,
-    color: "bg-green-100 text-green-600",
-  },
-];
+function formatTanggalWaktuJam(waktu: string): string {
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Jakarta",
+  }).format(new Date(waktu));
+}
 
 export default function Dosen() {
-  const role = "Dosen";
-  const cardConfig = useMemo(() => getCard(role), [role]);
-  const {user}=useAuth();
+  const { user } = useAuth();
+  const cardConfig = getCard("Dosen");
+  const [dashboard, setDashboard] = useState<
+    Awaited<ReturnType<typeof fetchDashboardDosen>> | null
+  >(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    async function loadDashboard() {
+      try {
+        setDashboard(await fetchDashboardDosen());
+      } catch (error) {
+        setError(
+          error instanceof Error
+            ? error.message
+            : "Gagal memuat dashboard dosen",
+        );
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    void loadDashboard();
+  }, []);
+
+  const statistics = [
+    dashboard?.statistics.courses ?? 0,
+    dashboard?.statistics.projects ?? 0,
+    dashboard?.statistics.jadwal ?? 0,
+  ];
+
   return (
-    <div className="w-full min-w-0 px-4 py-5 md:px-6 md:py-6 flex flex-col gap-4">
-      <header className="flex items-center justify-between w-full pt-2">
+    <div className="flex w-full min-w-0 flex-col gap-4 px-4 py-5 md:px-6 md:py-6">
+      <header className="flex w-full items-center justify-between pt-2">
         <div className="flex flex-col gap-1">
-            <h1 className="text-3xl font-bold">
-              Welcome Back, {user?.fullName} !
-            </h1>
+          <h1 className="text-3xl font-bold">
+            Welcome Back, {dashboard?.nama_lengkap ?? user?.fullName}!
+          </h1>
         </div>
       </header>
 
-      <section className="w-full grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 md:gap-6">
-        {cardConfig.cards.map((card, index) => (
-          <StatCard key={index} item={card} />
-        ))}
+      <section className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6 xl:grid-cols-3">
+        {isLoading ? (
+          <p>Memuat statistik...</p>
+        ) : error ? (
+          <p className="text-sm text-red-500">{error}</p>
+        ) : (
+          cardConfig.cards.map((card, index) => (
+            <StatCard
+              key={card.title}
+              item={{ ...card, statistic: statistics[index] ?? 0 }}
+            />
+          ))
+        )}
       </section>
 
       <section className="w-full min-w-0">
-        <div className="w-full grid grid-cols-1 xl:grid-cols-2 gap-4 items-stretch">
+        <div className="grid w-full grid-cols-1 items-stretch gap-4 xl:grid-cols-2">
           <Card padding="md" className="h-full min-w-0">
-            <Card.Header
-              title="Jadwal Presentasi Minggu Ini"
-              action={
-                <ArrowRight className="w-4 h-4 text-gray-500 hover:text-gray-900 transition-colors" />
-              }
-              actionTo="aktivitas"
-            />
-            {/* uhd handle kalau matkulny banyak bisa scroll barr */}
+            <Card.Header title="Jadwal Presentasi Minggu Ini" />
             <Card.Content className="pb-4">
               <div className="max-h-[420px] overflow-y-auto pr-2">
-                {jadwalPresentasi.map((jadwal, idx) => {
-                  return (
+                {isLoading ? (
+                  <p className="p-3 text-sm text-gray-500">
+                    Memuat jadwal presentasi...
+                  </p>
+                ) : error ? (
+                  <p className="p-3 text-sm text-red-500">{error}</p>
+                ) : dashboard?.presentation.length ? (
+                  dashboard.presentation.map((jadwal) => (
                     <div
-                      key={idx}
-                      className="mt-3 ml-2 mr-2 bg-white rounded-2xl border border-gray-200/80 p-3.5 flex items-center gap-5 hover:border-gray-300 transition-colors shadow-2xs"
+                      key={jadwal.id}
+                      className="mt-3 ml-2 mr-2 flex items-center gap-5 rounded-2xl border border-gray-200/80 bg-white p-3.5 shadow-2xs transition-colors hover:border-gray-300"
                     >
-                      <div
-                        className={`w-14 h-14 shrink-0 rounded-xl flex items-center justify-center ${jadwal.color}`}
-                      >
-                        <jadwal.icon size={24} />
+                      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-600">
+                        <PresentationIcon size={24} />
                       </div>
 
-                      <div className="flex items-center justify-between gap-3 flex-1 min-w-0">
-                        {/* Bagian Kiri : Nama Matkul + Tanggal */}
-                        <div className="flex flex-col min-w-0 gap-2">
-                          <span className="text-sm md:text-base font-bold text-gray-900 truncate">
+                      <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
+                        <div className="flex min-w-0 flex-col gap-2">
+                          <span className="truncate text-sm font-bold text-gray-900 md:text-base">
                             {jadwal.title}
                           </span>
 
-                          <div className="flex items-center flex-nowrap gap-2 text-gray-500 whitespace-nowrap">
+                          <div className="flex flex-nowrap items-center gap-2 whitespace-nowrap text-gray-500">
                             <CalendarArrowRightIcon
                               size={16}
                               className="shrink-0"
                             />
-                            <p className="text-[11px] md:text-xs whitespace-nowrap">
-                              {jadwal.date}
+                            <p className="whitespace-nowrap text-[11px] md:text-xs">
+                              {formatTanggal(jadwal.date)}
                             </p>
                           </div>
                         </div>
 
-                        {/* Bagian Kanan : Kelompok sama Waktu jam */}
-                        <div className="w-[100px] shrink-0 flex flex-col gap-2">
+                        <div className="flex w-[100px] shrink-0 flex-col gap-2">
                           <div className="grid grid-cols-[14px_1fr] items-center gap-2">
                             <Users size={14} className="shrink-0" />
-                            <span className="text-[11px] md:text-xs whitespace-nowrap text-left">
+                            <span className="whitespace-nowrap text-left text-[11px] md:text-xs">
                               {jadwal.group}
                             </span>
                           </div>
 
                           <div className="grid grid-cols-[14px_1fr] items-center gap-2 text-gray-500">
                             <Clock3 size={14} className="shrink-0" />
-                            <p className="text-[11px] whitespace-nowrap text-left">
+                            <p className="whitespace-nowrap text-left text-[11px]">
                               {jadwal.startTime} - {jadwal.endTime}
                             </p>
                           </div>
                         </div>
                       </div>
                     </div>
-                  );
-                })}
+                  ))
+                ) : (
+                  <p className="p-3 text-sm text-gray-500">
+                    Belum ada jadwal presentasi minggu ini.
+                  </p>
+                )}
               </div>
             </Card.Content>
           </Card>
 
-          {/* Card Kiri */}
           <Card padding="md" className="h-full min-w-0">
-            <Card.Header
-              title="Aktivitas Terakhir"
-              action={
-                <ArrowRight className="w-4 h-4 text-gray-500 hover:text-gray-900 transition-colors" />
-              }
-              actionTo="jadwal-presentasi"
-            />
+            <Card.Header title="Aktivitas Terakhir" />
             <Card.Content className="pb-4">
               <div className="max-h-[420px] overflow-y-auto pr-2">
-                {aktivitasTerakhir.map((aktivitas, idx) => {
-                  const IconCommponent = aktivitas.icon;
-                  return (
-                    <div key={idx}
-                     className="mt-3 ml-2 mr-2 bg-white rounded-2xl border border-gray-200/80 p-3.5 flex items-center gap-5 hover:border-gray-300 transition-colors shadow-2xs">
-                      <div
-                        className={`w-14 h-14 shrink-0 rounded-xl flex items-center justify-center ${aktivitas.color}`}
-                      >
-                        <IconCommponent size={24} />
+                {isLoading ? (
+                  <p className="p-3 text-sm text-gray-500">
+                    Memuat aktivitas...
+                  </p>
+                ) : error ? (
+                  <p className="p-3 text-sm text-red-500">{error}</p>
+                ) : dashboard?.activities.length ? (
+                  dashboard.activities.map((aktivitas) => (
+                    <div
+                      key={aktivitas.id}
+                      className="mt-3 ml-2 mr-2 flex items-center gap-5 rounded-2xl border border-gray-200/80 bg-white p-3.5 shadow-2xs transition-colors hover:border-gray-300"
+                    >
+                      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-green-100 text-green-600">
+                        <TimerReset size={24} />
                       </div>
 
-                      {/* Aktivitas terakhir */}
-                      <div className="flex flex-col flex-1 min-w-0 gap-1">
+                      <div className="flex min-w-0 flex-1 flex-col gap-1">
                         <span className="text-[14px] font-semibold text-gray-900">
                           {aktivitas.title}
                         </span>
-
                         <span className="text-[10px] text-gray-500">
-                          {aktivitas.course}
+                          {aktivitas.detail}
                         </span>
-
                         <span className="text-[10px] text-gray-500">
-                          {aktivitas.datetime}
+                          {aktivitas.nama_lengkap} · {aktivitas.email}
+                        </span>
+                        <span className="text-[10px] text-gray-500">
+                          {formatTanggalWaktuJam(aktivitas.datetime)}
                         </span>
                       </div>
-
-                      <span className="text-[12px] text-gray-400 whitespace-nowrap self-start">
-                        {aktivitas.timeAgo}
-                      </span>
                     </div>
-                  );
-                })}
+                  ))
+                ) : (
+                  <p className="p-3 text-sm text-gray-500">
+                    Belum ada aktivitas terbaru.
+                  </p>
+                )}
               </div>
             </Card.Content>
           </Card>
