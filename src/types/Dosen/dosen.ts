@@ -56,3 +56,37 @@ export interface CreateProjectRequest {
   groupAmount: number;
   maxGroupSize: number;
 }
+
+export interface TugasBesarDosenResponse {
+  id_tubes: number;
+  id_kelas: number;
+  deskripsi: string;
+  jumlah_kel: number;
+  maksimal_kel: number;
+  pendaftaran_mulai: string;
+  pendaftaran_akhir: string;
+  statusPendaftaran: "Pendaftaran" | "Penjadwalan"| "Presentasi" | "Selesai";
+  kelas: {
+    id_kelas: number;
+    kode_mk: string;
+    nidn: string;
+    nama_kelas: string;
+    timestamp: string;
+    matakuliah: {
+      kode_mk: string;
+      nama_mk: string;
+      timestamp: string;
+    };
+  };
+  jumlah_mahasiswa: number;
+}
+
+export interface TugasBesarDosenCard {
+  id: number;
+  title: string;
+  status: "Pendaftaran" | "Terjadwal" | "Selesai";
+  description: string;
+  registration: string;
+  groups: number;
+  students: number;
+}

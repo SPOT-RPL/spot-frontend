@@ -36,9 +36,9 @@ function formatTanggalWaktuJam(waktu: string): string {
 export default function Dosen() {
   const { user } = useAuth();
   const cardConfig = getCard("Dosen");
-  const [dashboard, setDashboard] = useState<
-    Awaited<ReturnType<typeof fetchDashboardDosen>> | null
-  >(null);
+  const [dashboard, setDashboard] = useState<Awaited<
+    ReturnType<typeof fetchDashboardDosen>
+  > | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -65,6 +65,46 @@ export default function Dosen() {
     dashboard?.statistics.projects ?? 0,
     dashboard?.statistics.jadwal ?? 0,
   ];
+
+  const potonganTanggal = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+
+  const tahun = Number(
+    potonganTanggal.find((bagian) => bagian.type === "year")?.value,
+  );
+  const bulan = Number(
+    potonganTanggal.find((bagian) => bagian.type === "month")?.value,
+  );
+  const hari = Number(
+    potonganTanggal.find((bagian) => bagian.type === "day")?.value,
+  );
+
+  const hariIni = new Date(Date.UTC(tahun, bulan - 1, hari));
+  const senin = new Date(hariIni);
+  senin.setUTCDate(hariIni.getUTCDate() - ((hariIni.getUTCDay() + 6) % 7));
+
+  const seninBerikutnya = new Date(senin);
+  seninBerikutnya.setUTCDate(senin.getUTCDate() + 7);
+
+  const tanggalSenin = senin.toISOString().slice(0, 10);
+  const tanggalSeninBerikutnya = seninBerikutnya.toISOString().slice(0, 10);
+
+  //fungsi logic aktivitas ambil maks 10 paling recent saja
+  const aktivitasTerbaru = [...(dashboard?.activities ?? [])]
+    .sort(
+      (a, b) => new Date(b.datetime).getTime() - new Date(a.datetime).getTime(),
+    )
+    .slice(0, 10);
+
+  //fugnsi logic untuk memastikan jadwal yang muncul hanya jadwal minggu ini saja
+  const jadwalMingguIni = (dashboard?.presentation ?? []).filter((jadwal) => {
+    const tanggal = jadwal.date.slice(0, 10);
+    return tanggal >= tanggalSenin && tanggal < tanggalSeninBerikutnya;
+  });
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-4 px-4 py-5 md:px-6 md:py-6">
@@ -103,8 +143,8 @@ export default function Dosen() {
                   </p>
                 ) : error ? (
                   <p className="p-3 text-sm text-red-500">{error}</p>
-                ) : dashboard?.presentation.length ? (
-                  dashboard.presentation.map((jadwal) => (
+                ) : jadwalMingguIni.length ? (
+                  jadwalMingguIni.map((jadwal) => (
                     <div
                       key={jadwal.id}
                       className="mt-3 ml-2 mr-2 flex items-center gap-5 rounded-2xl border border-gray-200/80 bg-white p-3.5 shadow-2xs transition-colors hover:border-gray-300"
@@ -167,8 +207,8 @@ export default function Dosen() {
                   </p>
                 ) : error ? (
                   <p className="p-3 text-sm text-red-500">{error}</p>
-                ) : dashboard?.activities.length ? (
-                  dashboard.activities.map((aktivitas) => (
+                ) : aktivitasTerbaru.length ? (
+                  aktivitasTerbaru.map((aktivitas) => (
                     <div
                       key={aktivitas.id}
                       className="mt-3 ml-2 mr-2 flex items-center gap-5 rounded-2xl border border-gray-200/80 bg-white p-3.5 shadow-2xs transition-colors hover:border-gray-300"
@@ -183,9 +223,6 @@ export default function Dosen() {
                         </span>
                         <span className="text-[10px] text-gray-500">
                           {aktivitas.detail}
-                        </span>
-                        <span className="text-[10px] text-gray-500">
-                          {aktivitas.nama_lengkap} · {aktivitas.email}
                         </span>
                         <span className="text-[10px] text-gray-500">
                           {formatTanggalWaktuJam(aktivitas.datetime)}
