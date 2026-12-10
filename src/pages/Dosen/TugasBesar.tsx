@@ -1,5 +1,5 @@
 import Card from "@/components/card/Card";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -27,7 +27,6 @@ import {
   Search,
   CalendarDays,
   Users,
-  GraduationCap,
   Filter,
   PlusIcon,
 } from "lucide-react";
@@ -41,49 +40,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-// Dummy data
-const dataTugasBesar = [
-  {
-    id: 1,
-    title: "Rekayasa Perangkat Lunak",
-    status: "Selesai",
-    registration: "28 Sep - 2 Okt 2026",
-    groups: 6,
-    students: 24,
-  },
-  {
-    id: 2,
-    title: "Basis Data",
-    status: "Selesai",
-    registration: "28 Sep - 2 Okt 2026",
-    groups: 6,
-    students: 24,
-  },
-  {
-    id: 3,
-    title: "Pemrograman Berbasis Web",
-    status: "Terjadwal",
-    registration: "5 - 10 Nov 2026",
-    groups: 5,
-    students: 20,
-  },
-  {
-    id: 4,
-    title: "Keamanan Informasi",
-    status: "Terjadwal",
-    registration: "10 - 15 Nov 2026",
-    groups: 4,
-    students: 16,
-  },
-  {
-    id: 5,
-    title: "Sistem Operasi",
-    status: "Pendaftaran",
-    registration: "20 - 27 Nov 2026",
-    groups: 6,
-    students: 24,
-  },
-];
+import { fetchTugasBesarDosen } from "@/services/Dosen/projects";
+import type { TugasBesarDosenCard } from "@/types/Dosen/dosen";
 
 export default function DosenKelolaTubes() {
   const navigate = useNavigate();
@@ -91,9 +49,27 @@ export default function DosenKelolaTubes() {
   const [selectedStatus, setSelectedStatus] = useState("Semua Status");
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(100);
+  const [dataTugasBesar, setDataTugasBesar] = useState<TugasBesarDosenCard[]>(
+    [],
+  );
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    fetchTugasBesarDosen()
+      .then(setDataTugasBesar)
+      .catch((error: unknown) =>
+        setError(
+          error instanceof Error
+            ? error.message
+            : "Gagal mengambil data tugas besar",
+        ),
+      )
+      .finally(() => setIsLoading(false));
+  }, []);
 
   const filteredTugasBesar = dataTugasBesar.filter((tugas) => {
-    const matchesSearch = tugas.title
+    const matchesSearch = `${tugas.title} ${tugas.description}`
       .toLowerCase()
       .includes(searchQuery.toLowerCase());
     const matchedStatus =
@@ -196,7 +172,7 @@ export default function DosenKelolaTubes() {
                 <div className="flex w-full gap-0.5 flex-col">
                   <Button
                     variant="ghost"
-                    className="bg-gray-200/50 w-full flex px-2.5 py-2 justify-between"
+                    className={`${selectedStatus === "Semua Status" ? "bg-gray-200/50" : "bg-gray-200/20 hover:bg-gray-300/30"} w-full flex px-2.5 py-2 justify-between`}
                     onClick={() => {
                       setSelectedStatus("Semua Status");
                       setCurrentPage(1);
@@ -208,13 +184,13 @@ export default function DosenKelolaTubes() {
                         Semua Status
                       </div>
                     </div>
-                    <div>
+                    {selectedStatus === "Semua Status" && (
                       <Check size={16} color="#2563EB" />
-                    </div>
+                    )}
                   </Button>
                   <Button
                     variant="ghost"
-                    className="bg-gray-200/20 hover:bg-gray-300/30 w-full flex px-2.5 py-2 justify-between"
+                    className={`${selectedStatus === "Pendaftaran" ? "bg-gray-200/50" : "bg-gray-200/20 hover:bg-gray-300/30"} w-full flex px-2.5 py-2 justify-between`}
                     onClick={() => {
                       setSelectedStatus("Pendaftaran");
                       setCurrentPage(1);
@@ -226,13 +202,17 @@ export default function DosenKelolaTubes() {
                         Pendaftaran
                       </div>
                     </div>
-                    <div className="pr-1 text-gray-400">
-                      {jumlahPendaftaran}
-                    </div>
+                    {selectedStatus === "Pendaftaran" ? (
+                      <Check size={16} color="#2563EB" />
+                    ) : (
+                      <div className="pr-1 text-gray-400">
+                        {jumlahPendaftaran}
+                      </div>
+                    )}
                   </Button>
                   <Button
                     variant="ghost"
-                    className="bg-gray-200 hover:bg-gray-300/30 w-full flex px-2.5 py-2 justify-between"
+                    className={`${selectedStatus === "Terjadwal" ? "bg-gray-200/50" : "bg-gray-200/20 hover:bg-gray-300/30"} w-full flex px-2.5 py-2 justify-between`}
                     onClick={() => {
                       setSelectedStatus("Terjadwal");
                       setCurrentPage(1);
@@ -244,11 +224,21 @@ export default function DosenKelolaTubes() {
                         Terjadwal
                       </div>
                     </div>
-                    <div className="pr-1 text-gray-400">{jumlahTerjadwal}</div>
+                    {selectedStatus === "Terjadwal" ? (
+                      <Check size={16} color="#2563EB" />
+                    ) : (
+                      <div className="pr-1 text-gray-400">
+                        {jumlahTerjadwal}
+                      </div>
+                    )}
                   </Button>
                   <Button
                     variant="ghost"
-                    className="bg-gray-200/20 hover:bg-gray-300/30 w-full flex px-2.5 py-2 justify-between"
+                    className={`${selectedStatus === "Selesai" ? "bg-gray-200/50" : "bg-gray-200/20 hover:bg-gray-300/30"} w-full flex px-2.5 py-2 justify-between`}
+                    onClick={() => {
+                      setSelectedStatus("Selesai");
+                      setCurrentPage(1);
+                    }}
                   >
                     <div className="flex flex-row items-center gap-2">
                       <div className="w-2 h-2 rounded-sm bg-green-400"></div>
@@ -256,7 +246,13 @@ export default function DosenKelolaTubes() {
                         Selesai
                       </div>
                     </div>
-                    <div className="pr-1 text-gray-400">{jumlahSelesai}</div>
+                    {selectedStatus === "Selesai" ? (
+                      <Check size={16} color="#2563EB" />
+                    ) : (
+                      <div className="pr-1 text-gray-400">
+                        {jumlahSelesai}
+                      </div>
+                    )}
                   </Button>
                 </div>
               </PopoverContent>
@@ -265,19 +261,27 @@ export default function DosenKelolaTubes() {
 
           <Card.Content>
             <div className="flex flex-col divide-y divide-[#E2E8F0]">
-              {currentTugasBesar.map((tugas) => (
+              {isLoading ? (
+                <div className="py-12 text-center text-sm text-gray-400">
+                  Memuat tugas besar...
+                </div>
+              ) : error ? (
+                <div className="py-12 text-center text-sm text-red-600">
+                  {error}
+                </div>
+              ) : currentTugasBesar.map((tugas) => (
                 <div
                   key={tugas.id}
                   className="px-5 py-5 flex items-center justify-between gap-4 min-h-[125px]"
                 >
                   <div className="flex flex-col flex-1 min-w-0 gap-3">
-                    <div className="grid w-full max-w-[320px] shrink-0 grid-cols-[minmax(0,1fr)_88px] items-center gap-2">
+                    <div className="grid w-full max-w-[420px] shrink-0 grid-cols-[minmax(0,1fr)_120px] items-center gap-2">
                       <h2 className="truncate font-semibold text-base text-[#1E293B]">
                         {tugas.title}
                       </h2>
 
                       <Badge
-                        className={`w-[88px] justify-center whitespace-nowrap border-0 ${
+                        className={`w-[120px] justify-center whitespace-nowrap border-0 ${
                           tugas.status === "Selesai"
                             ? "bg-green-100 text-green-700"
                             : tugas.status === "Terjadwal"
@@ -286,7 +290,7 @@ export default function DosenKelolaTubes() {
                         }`}
                       >
                         <span
-                          className={`w-1.5 h-1.5 rounded-full ${
+                          className={`w-1.5 h-1.5 shrink-0 rounded-full ${
                             tugas.status === "Selesai"
                               ? "bg-green-500"
                               : tugas.status === "Terjadwal"
@@ -298,6 +302,8 @@ export default function DosenKelolaTubes() {
                       </Badge>
                     </div>
 
+                    <p className="text-xs text-[#64748B]">{tugas.description}</p>
+
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-3 text-xs text-[#64748B]">
                       <div className="flex items-center gap-2">
                         <CalendarDays size={16} className="shrink-0" />
@@ -306,12 +312,9 @@ export default function DosenKelolaTubes() {
 
                       <div className="flex items-center gap-2">
                         <Users size={16} className="shrink-0" />
-                        <span>{tugas.groups} Kelompok</span>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <GraduationCap size={16} className="shrink-0" />
-                        <span>{tugas.students} Mahasiswa</span>
+                        <span>
+                          {tugas.groups} Kelompok / {tugas.students} Mahasiswa
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -329,7 +332,7 @@ export default function DosenKelolaTubes() {
                 </div>
               ))}
 
-              {filteredTugasBesar.length === 0 && (
+              {!isLoading && !error && filteredTugasBesar.length === 0 && (
                 <div className="py-12 text-center text-sm text-gray-400">
                   Tugas besar tidak ditemukan.
                 </div>

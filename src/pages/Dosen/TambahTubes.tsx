@@ -1,30 +1,75 @@
 import { useNavigate } from "react-router";
-
 import Card from "@/components/card/Card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldGroup } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
-
-import { ArrowLeft, ArrowRight, ChevronDown } from "lucide-react";
-
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  ChevronDown,
+  XCircle,
+} from "lucide-react";
+import { useEffect, useState } from "react";
+import { createProject, fetchKelasAjarDosen } from "@/services/Dosen/courses";
+import type {
+  CreateProjectRequest,
+  KelasAjarDosenResponse,
+} from "@/types/Dosen/dosen";
 export default function TambahTugasBesar() {
   const navigate = useNavigate();
+  const [kelasDosen, setKelasDosen] = useState<KelasAjarDosenResponse[]>([]);
+  const [isLoadingCourses, setIsLoadingCourses] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [submitResult, setSubmitResult] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
 
-  const mataKuliah = [
-    "Rekayasa Perangkat Lunak",
-    "Basis Data",
-    "Pemrograman Berbasis Web",
-    "Keamanan Informasi",
-    "Sistem Operasi",
-  ];
+  useEffect(() => {
+    fetchKelasAjarDosen()
+      .then(setKelasDosen)
+      .catch((error: unknown) =>
+        setError(
+          error instanceof Error
+            ? error.message
+            : "Gagal mengambil data daftar mata kuliah",
+        ),
+      )
+      .finally(() => setIsLoadingCourses(false));
+  }, []);
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     const formData = new FormData(event.currentTarget);
+    const payload: CreateProjectRequest = {
+      classId: Number(formData.get("classId")),
+      description: String(formData.get("deskripsi")),
+      startRegistrationTime: String(formData.get("tanggalMulai")),
+      endRegistrationTime: String(formData.get("tanggalSelesai")),
+      groupAmount: Number(formData.get("jumlahKelompok")),
+      maxGroupSize: Number(formData.get("maksimalAnggota")),
+    };
 
-    console.log("Data Tugas Besar:", Object.fromEntries(formData.entries()));
+    setIsSaving(true);
+    try {
+      await createProject(payload);
+      setSubmitResult({
+        type: "success",
+        message: "Tugas besar berhasil disimpan.",
+      });
+    } catch (error) {
+      setSubmitResult({
+        type: "error",
+        message:
+          error instanceof Error ? error.message : "Gagal menyimpan tugas besar",
+      });
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -79,25 +124,25 @@ export default function TambahTugasBesar() {
 
                   <div className="relative">
                     <select
-                      name="mataKuliah"
+                      name="classId"
                       required
                       defaultValue=""
-                      className="w-full h-9 px-3 pr-9 appearance-none rounded-lg border border-[#E2E8F0] bg-white text-sm text-[#1E293B] invalid:text-[#AAB7C9] outline-none focus:ring-2 focus:ring-[#4D77D7]/20"
+                      disabled={isLoadingCourses || kelasDosen.length === 0}
+                      className={`w-full h-9 px-3 pr-9 appearance-none rounded-lg border border-[#E2E8F0] bg-white text-sm ${isLoadingCourses ? "text-[#AAB7C9]" : "text-[#1E293B] invalid:text-[#AAB7C9]"} outline-none focus:ring-2 focus:ring-[#4D77D7]/20`}
                     >
-                      <option value="" 
-                      disabled 
-                      hidden 
-                      className="text-black">
-                        Contoh: Basis Data
+                      <option value="" disabled hidden>
+                        {isLoadingCourses
+                          ? "Memuat mata kuliah..."
+                          : "Pilih mata kuliah"}
                       </option>
 
-                      {mataKuliah.map((matkul) => (
-                        <option 
-                        key={matkul} 
-                        value={matkul}
-                        className="text-black bg-white"
+                      {kelasDosen.map((kelas) => (
+                        <option
+                          key={kelas.id_kelas}
+                          value={kelas.id_kelas}
+                          className="text-black bg-white"
                         >
-                          {matkul}
+                          {kelas.matakuliah.nama_mk} - Kelas {kelas.nama_kelas}
                         </option>
                       ))}
                     </select>
@@ -107,6 +152,11 @@ export default function TambahTugasBesar() {
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none"
                     />
                   </div>
+                  {error && (
+                    <p className="mt-1 text-sm text-red-600" role="alert">
+                      {error}
+                    </p>
+                  )}
                 </Field>
 
                 <Field>
@@ -216,18 +266,54 @@ export default function TambahTugasBesar() {
                 Batal
               </Button>
               
-              {/* nanti nambah data ke db berarti */}
               <Button
                 type="submit"
                 variant="third"
+                disabled={isSaving || isLoadingCourses || kelasDosen.length === 0}
                 className="h-9 px-5 text-[14px] rounded-lg bg-[#4F75D9] text-white hover:bg-[#4166C5]"
               >
-                Simpan
+                {isSaving ? "Menyimpan..." : "Simpan"}
               </Button>
             </div>
           </Card.Footer>
         </form>
       </Card>
+
+      {submitResult && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+          role="presentation"
+        >
+          <div
+            className="w-full max-w-sm rounded-xl bg-white p-6 text-center shadow-xl"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="submit-result-title"
+          >
+            {submitResult.type === "success" ? (
+              <CheckCircle2 className="mx-auto mb-3 h-12 w-12 text-green-600" />
+            ) : (
+              <XCircle className="mx-auto mb-3 h-12 w-12 text-red-600" />
+            )}
+            <h2 id="submit-result-title" className="text-lg font-semibold text-[#1E293B]">
+              {submitResult.type === "success" ? "Berhasil disimpan" : "Gagal menyimpan"}
+            </h2>
+            <p className="mt-2 text-sm text-gray-600">{submitResult.message}</p>
+            <Button
+              type="button"
+              variant="third"
+              className="mt-5 h-9 px-5 text-sm bg-[#4F75D9] text-white hover:bg-[#4166C5]"
+              onClick={() => {
+                const succeeded = submitResult.type === "success";
+                setSubmitResult(null);
+                if (succeeded) navigate(-1);
+              }}
+            >
+              {submitResult.type === "success" ? "Kembali" : "Tutup"}
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

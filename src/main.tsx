@@ -6,7 +6,6 @@ import App from "./App.tsx";
 
 import MainLayout from "@/layouts/MainLayout.tsx";
 import LoginPage from "./pages/Login.tsx";
-import TabContoh from "@/pages/Dosen/tab.tsx";
 
 // ADMIN PAGES
 import AdminDashboard from "@/pages/Admin/Dashboard.tsx";
@@ -156,10 +155,6 @@ const router = createBrowserRouter([
             ],
           },
         ],
-      },
-      {
-        path: "tab",
-        element: <TabContoh />,
       },
     ],
   },

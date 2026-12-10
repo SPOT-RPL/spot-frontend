@@ -1,10 +1,52 @@
 import { getCookie } from "@/lib/cookies";
 import type { CardJadwal } from "@/types/cardJadwal.types";
+import type { DashboardDosenResponse } from "@/types/Dosen/dosen";
+
 import type {
   JadwalMatkulResponse,
-  JadwalUjianApiResponse,
   JadwalUjianResponse,
 } from "@/types/Dosen/jadwalMengajar";
+
+export async function fetchDashboardDosen() {
+  const token = getCookie("accessToken");
+
+  const response = await fetch("/api/lecturer/dashboard", {
+    method: "GET",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  });
+
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(
+      data.message || data.error || "Gagal mengambil data dashboard dosen",
+    );
+  }
+
+  const dashboardData = data as DashboardDosenResponse;
+  return {
+    nama_lengkap: dashboardData.nama_lengkap,
+    statistics: dashboardData.statistics,
+    presentation: dashboardData.presentation.map((jadwal) => ({
+      id: jadwal.id_jadwal,
+      title: jadwal.kelompok.tugasBesar.kelas.matakuliah.nama_mk,
+      date: jadwal.tanggal,
+      startTime: jadwal.jam_mulai,
+      endTime: jadwal.jam_selesai,
+      group: `Kelompok ${jadwal.kelompok.id_kelompok}`,
+    })),
+    activities: dashboardData.activities.map((aktivitas) => ({
+      id: aktivitas.id_aktivitas,
+      title: aktivitas.jenis_aktivitas,
+      detail: aktivitas.detail,
+      datetime: aktivitas.waktu,
+      nama_lengkap: aktivitas.pengguna.nama_lengkap,
+      email: aktivitas.pengguna.email,
+    })),
+  };
+}
 
 export async function fetchJadwal(): Promise<CardJadwal[]> {
   const token = getCookie("accessToken");
@@ -36,7 +78,7 @@ export async function fetchJadwal(): Promise<CardJadwal[]> {
   }));
 }
 
-export async function fetchJadwalUjian(): Promise<JadwalUjianApiResponse> {
+export async function fetchJadwalUjian(): Promise<JadwalUjianResponse[]> {
   const token = getCookie("accessToken");
 
   const response = await fetch("/api/lecturer/exam-schedule", {
@@ -54,5 +96,5 @@ export async function fetchJadwalUjian(): Promise<JadwalUjianApiResponse> {
     );
   }
 
-  return data as JadwalUjianApiResponse;
+  return data as JadwalUjianResponse[];
 }
