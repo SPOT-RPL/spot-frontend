@@ -46,31 +46,35 @@ class MahasiswaCardStat implements getCardConfig{
             cards:[
                 {
                     title:"MATA KULIAH AKTIF",
-                    statistic:30,
+                    statistic:0,
                     unit:"Mata Kuliah",
                     icon: PiChalkboardLight,
-                    path:"/mahasisa/MataKuliah"
+                    statKey:"mataKuliahAktif",
+                    path:"/mahasiswa/mata-kuliah"
                 },
                 {
                     title:"TUGAS BESAR",
-                    statistic:30,
+                    statistic:0,
                     unit:"Mata Kuliah",
+                    statKey:"tugasBesarAktif",
                     icon: PiStudent,
-                    path:"/mahasiswa/TugasBesar"
+                    path:"/mahasiswa/tugas-besar"
                 },
                 {
                     title:"PRESENTASI TERJADWAL",
-                    statistic:20,
+                    statistic:0,
                     unit:"Presentasi",
+                    statKey:"presentasiTerjadwal",
                     icon: BookText,
-                    path:"/mahasiswa/TugasBesar/Jadwal"
+                    path:`/mahasiswa/tugas-besar/`
                 },
                 {
                     title:"KELOMPOK TUGAS BESAR",
-                    statistic:3/5,
+                    statistic:"",
                     unit:"Tugas Besar",
+                    statKey:"kelompokDiikuti",
                     icon: BookText,
-                    path:"/mahasiswa/MataKuliah"
+                    path:"/mahasiswa/tugas-besar"
                 }
             ]
         }
