@@ -93,14 +93,11 @@ export default function MataKuliah() {
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const [savedCourseCodes, setSavedCourseCodes] = useState<Set<string>>(new Set());
   const selectedCourses=mataKuliah.filter((item) =>
-      checkedCourses[item.kode_mk] && selectedClasses[item.kode_mk]
+      checkedCourses[item.kode_mk] && selectedClasses[item.kode_mk] &&
+      !savedCourseCodes.has(item.kode_mk)
   )
-  useEffect(() => {
-        fetchMataKuliah()
-            .then(setMataKuliah)
-            .catch(console.error);
-    }, []);
   interface takenCourseResponse {
     kode_mk: string;
     kelas: {
@@ -108,10 +105,6 @@ export default function MataKuliah() {
       nama_kelas: string;
     }[];
   }
-
-  const [savedCourseCodes, setSavedCourseCodes] = useState<Set<string>>(
-      new Set(),
-  );
 
   useEffect(() => {
     async function loadCourses() {
@@ -157,16 +150,20 @@ export default function MataKuliah() {
     setIsConfirmOpen(true);
   }
     async function confirmSave() {
-      const classIds = selectedCourses
+    const coursesToSave=selectedCourses;
+      const classIds = coursesToSave
           .map((item) => Number(selectedClasses[item.kode_mk]))
           .filter(Number.isInteger);
-
+      const savedCodes= coursesToSave.map((item)=>item.kode_mk);
       try {
         setIsSaving(true);
         const result = await saveMataKuliah(classIds);
 
         setSaveMessage(`${result.count} kelas berhasil disimpan.`);
-        setCheckedCourses({});
+        setCheckedCourses((previous)=>({
+          ...previous,
+          ...Object.fromEntries(savedCodes.map((code)=>[code, true])),
+        }));
         setIsConfirmOpen(false);
       } catch (error) {
         setSaveError(
@@ -234,7 +231,7 @@ export default function MataKuliah() {
             })}
           </div>
           <DialogFooter>
-            <button type="button" onClick={()=>setIsConfirmOpen(false)} disabled={isSaving}>batal</button>
+            <button type="button" onClick={()=>setIsConfirmOpen(false)} disabled={isSaving}>Batal</button>
             <button
                 type="button"
                 onClick={confirmSave}

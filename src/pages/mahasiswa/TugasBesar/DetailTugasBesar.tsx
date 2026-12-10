@@ -71,6 +71,11 @@ export default function DetailTugasBesar() {
     };
     kelompok: kelompokResponse[];
   }
+  interface kelompokResponse {
+    id_kelompok: number;
+    statusKelompok: "Terbuka" | "Kurang" | "Penuh";
+    anggotaKelompok: anggotaKelompokResponse[];
+  }
   interface anggotaKelompokResponse {
     npm_mahasiswa: string;
     mahasiswa: {
@@ -79,10 +84,19 @@ export default function DetailTugasBesar() {
       };
     };
   }
-  interface kelompokResponse {
-    id_kelompok: number;
-    statusKelompok: "Terbuka" | "Kurang" | "Penuh";
-    anggotaKelompok: anggotaKelompokResponse[];
+  interface jadwalPresentasiResponse {
+      tanggal: string;
+      jam_mulai: string;
+      jam_selesai: string;
+      kelompok: {
+        id_tubes: number;
+        tugasBesar: {
+          statusPendaftaran: TugasStatus;
+        };
+      };
+      ruangan:{
+        nama_ruangan: string;
+      }
   }
   type statusKelompok = "Terbuka" | "Kurang" | "Penuh";
   type filterKelompok = statusKelompok | "Semua Status";
@@ -96,7 +110,7 @@ export default function DetailTugasBesar() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedGroupStatus, setSelectedGroupStatus] = useState<filterKelompok>("Semua Status");
   const [currentPage, setCurrentPage] = useState(1);
-
+  const [jadwalPresentasi, setJadwalPresentasi] = useState<jadwalPresentasiResponse[]>([]);
   //# Fetch
   async function fetchDetailTubes(id: string): Promise<detailTubesResponse> {
     const res = await apiFetch(`/api/projects/${id}`);
@@ -106,12 +120,19 @@ export default function DetailTugasBesar() {
     return res.json();
   }
   async function joinKelompok(groupId: number) {
-    const res = await apiFetch(`/api/group/${groupId}`, {
-      method: "POST",
+    const res = await apiFetch(`/api/student/group/${groupId}`, {
+      method: "PUT",
     });
     if (!res.ok) {
       throw new Error(`gagal bergabung ke kelompok ${res.status}`);
     }
+  }
+  async function fetchJadwalPresentasiKelompok():Promise<jadwalPresentasiResponse[]> {
+    const res=await apiFetch('/api/student/presentation-schedules');
+    if (!res.ok) {
+      throw new Error(`gagal memuat jadwal presentasimu ${res.status}`);
+    }
+    return res.json();
   }
   async function handleJoinGroup(groupId: number) {
     try {
@@ -119,6 +140,8 @@ export default function DetailTugasBesar() {
       await joinKelompok(groupId);
       const updatedDetail = await fetchDetailTubes(projectId!);
       setDetail(updatedDetail);
+      const updateKelompok=await fetchKelompok(projectId!);
+      setKelompok(updateKelompok)
     } catch (error) {
       console.error(error);
     } finally {
@@ -142,10 +165,12 @@ export default function DetailTugasBesar() {
     Promise.all([
       fetchDetailTubes(projectId),
       fetchKelompok(projectId),
+      fetchJadwalPresentasiKelompok(),
     ])
-        .then(([detail, groups]) => {
+        .then(([detail, groups, schedules]) => {
           setDetail(detail);
           setKelompok(groups);
+          setJadwalPresentasi(schedules.filter((item)=>item.kelompok.id_tubes===Number(projectId)));
         })
         .catch(console.error)
         .finally(() => setIsLoading(false));
@@ -155,7 +180,7 @@ export default function DetailTugasBesar() {
   if (isLoading) {
     return (
       <main className="absolute inset-0 bg-white/50 z-50 flex items-center justify-center backdrop-blur-[1px]">
-        <LoaderCircle className="" />
+        <LoaderCircle className="animate-spin" />
       </main>
     );
   }
@@ -165,6 +190,10 @@ export default function DetailTugasBesar() {
 
   // Filter kelompok
   // search query
+  // urutkan kelompok untuk membuat tampilan perpindahan sesuai database
+  const kelompokTerurut = [...kelompok].sort(
+      (a, b) => a.id_kelompok - b.id_kelompok
+  );
   const query=searchQuery.trim().toLocaleLowerCase("id-ID");
   const getGroupStatus = (group: kelompokResponse): statusKelompok => {
     const jumlahAnggota = group.anggotaKelompok.length;
@@ -173,7 +202,7 @@ export default function DetailTugasBesar() {
     if (jumlahAnggota >= detailTubes.maksimal_kel) return "Penuh";
     return "Kurang";
   };
-  const filteredKelompok=kelompok.filter((item) => {
+  const filteredKelompok=kelompokTerurut.filter((item) => {
     const matchesName=query===""||item.anggotaKelompok.some((anggota)=>
     anggota.mahasiswa.pengguna.nama_lengkap.toLowerCase().includes(query));
     const matchesStatus=selectedGroupStatus==="Semua Status"||getGroupStatus(item)===selectedGroupStatus
@@ -222,7 +251,7 @@ export default function DetailTugasBesar() {
             Waktu
           </span>
           <span className="text-md font-semibold text-[#1E293B]">
-            Belum Terjadwal
+            {jadwalPresentasi.length===0? "Belum terjadwal":jadwalPresentasi.map((item)=>`${item.tanggal.slice(0,10)}, ${item.jam_mulai}-${item.jam_selesai}`)}
           </span>
         </div>
         {/*kelas*/}
@@ -400,6 +429,7 @@ export default function DetailTugasBesar() {
           </CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4 flex-1">
             {paginatedGroups.map((data, index) => {
+              const nomorKelompok=kelompokTerurut.findIndex((item)=>item.id_kelompok===data.id_kelompok)+1;
               const emptySlot = Math.max(
                 0,
                 detailTubes.maksimal_kel - data.anggotaKelompok.length,
@@ -418,7 +448,7 @@ export default function DetailTugasBesar() {
                 >
                   <CardHeader className=" shrink-0 pb-2 flex justify-between items-center">
                     <span className="font-semibold text-md text-lg">
-                      Kelompok {index + 1}
+                      Kelompok {nomorKelompok}
                     </span>
                     <span
                       className={`font-medium px-2 py-1 rounded-2xl text-xs ${statusClass}`}

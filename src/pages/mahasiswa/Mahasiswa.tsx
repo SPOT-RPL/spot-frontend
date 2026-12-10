@@ -1,5 +1,5 @@
 import type {CardConfig} from "@/types/CardStat.types.ts";
-import {useEffect, useMemo, useState} from "react";
+import {createContext, useContext, useEffect, useMemo, useState} from "react";
 import {getCard} from "@/config/cardStat.config.ts";
 import {StatCard} from "@/components/card/StatCard.tsx";
 import {useAuth} from "@/context/AuthContext.tsx";
@@ -15,12 +15,6 @@ import {ChevronLeft, ChevronRight} from "lucide-react";
 import {apiFetch} from "@/lib/apiFetch.ts";
 import {id} from "date-fns/locale";
 import type {DayButton} from "react-day-picker";
-// const selectedBorderClass = {
-//     Pendaftaran: "border-amber-400",
-//     Terjadwal: "border-blue-500",
-//     Presentasi: "border-emerald-500",
-//     Selesai: "border-slate-400",
-// };
 const statusStyle={
     Pendaftaran:{
         label: "Pendaftaran",
@@ -47,6 +41,10 @@ const statusStyle={
         dotStyle:"bg-[#28B676]",
     }
 }
+const eventStyle = {
+    Pendaftaran: statusStyle.Pendaftaran,
+    Presentasi: statusStyle.Presentasi,
+} as const;
 type TugasStatus = keyof typeof statusStyle
 interface jadwalPresentasiResponse{
     tanggal:string,
@@ -83,6 +81,40 @@ interface jadwalPresentasiItem{
     dosen:string,
     ruangan:string,
 }
+interface mataKuliahDiambil{
+    kelas:{
+        id_kelas:number;
+        nama_kelas:string;
+    }
+}
+interface tugasBesarMatkul{
+    id_tubes:number;
+}
+interface kelompokTubesResponse{
+    anggotaKelompok:{
+        mahasiswa:{
+            pengguna:{
+                email:string,
+            }
+        }
+    }[]
+}
+async function fetchMataKuliah():Promise<mataKuliahDiambil[]>{
+    const res=await apiFetch("/api/student/courses");
+    if(!res.ok){
+        throw new Error("gagal mengambil jumlah mata kuliah");
+    }
+    const data:mataKuliahDiambil[]=await res.json();
+    return data;
+}
+async function fetchTugasBesar():Promise<tugasBesarMatkul[]>{
+    const res=await apiFetch("/api/student/projects");
+    if(!res.ok){
+        throw new Error("gagal mengambil jumlah tugas besar");
+    }
+    const data:tugasBesarMatkul[]=await res.json();
+    return data;
+}
 
 async function fetchJadwalKelompok():Promise<jadwalPresentasiItem[]> {
     const res=await apiFetch("/api/student/presentation-schedules")
@@ -110,6 +142,119 @@ interface jadwalPerHari{
     jam_selesai?: string | null,
     ruangan?: string,
 }
+interface CalendarPopoverContextValue {
+    eventsByDate: Record<string, jadwalPerHari[]>;
+    openPopoverDate: string | null;
+    onPopoverOpenChange: (dayKey: string, date: Date, open: boolean) => void;
+}
+const CalendarPopoverContext = createContext<CalendarPopoverContextValue | null>(null);
+
+function CalendarPopoverDayButton(props: React.ComponentProps<typeof DayButton>) {
+    const context = useContext(CalendarPopoverContext);
+
+    if (!context) {
+        throw new Error("CalendarPopoverDayButton harus berada di dalam CalendarPopoverContext");
+    }
+
+    const dayKey = format(props.day.date, "yyyy-MM-dd");
+    const dayEvents = context.eventsByDate[dayKey] ?? [];
+    const isOpen = context.openPopoverDate === dayKey;
+
+    return (
+        <Popover
+            open={isOpen}
+            onOpenChange={(open) =>
+                context.onPopoverOpenChange(dayKey, props.day.date, open)
+            }
+        >
+            <PopoverTrigger
+                render={
+                    <CalendarDayButton
+                        locale={id}
+                        {...props}
+                        children={
+                            <>
+                                <span>{props.children}</span>
+                                {dayEvents.length > 0 && (
+                                    <>
+                                        <span className="flex items-center gap-1">
+                                            {dayEvents.slice(0, 3).map((event, index) => (
+                                                <span
+                                                    key={`${event.status}-${event.namaMk}-${index}`}
+                                                    title={eventStyle[event.jenis].label}
+                                                    className={`size-2 rounded-full ${eventStyle[event.jenis].dotStyle}`}
+                                                />
+                                            ))}
+                                        </span>
+                                        <span
+                                            className={`h-1 w-3/4 rounded-full ${
+                                                eventStyle[dayEvents[0].jenis].dotStyle
+                                            }`}
+                                        />
+                                    </>
+                                )}
+                            </>
+                        }
+                    />
+                }
+            />
+            <PopoverContent
+                align="start"
+                side="right"
+                className="w-72 rounded-2xl border border-slate-200 bg-white p-4 shadow-xl"
+            >
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <h3 className="font-semibold">
+                        {format(props.day.date, "EEEE, d MMM", {locale: id})}
+                    </h3>
+                    <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-600">
+                        {dayEvents.length} Acara
+                    </span>
+                </div>
+                {dayEvents.length === 0 ? (
+                    <p className="py-4 text-sm text-slate-500">
+                        Tidak ada jadwal pada tanggal ini.
+                    </p>
+                ) : (
+                    <div className="divide-y divide-slate-100">
+                        {dayEvents.map((jadwal) => {
+                            const eventBadge = eventStyle[jadwal.jenis];
+                            return (
+                                <article
+                                    key={`${jadwal.namaMk}-${jadwal.jam_mulai}`}
+                                    className="flex flex-col gap-1 py-3"
+                                >
+                                    <h4 className="font-semibold text-slate-800">
+                                        {jadwal.namaMk}
+                                    </h4>
+                                    <p className="text-sm text-slate-500">
+                                        {jadwal.jenis === "Pendaftaran"
+                                            ? "Batas akhir pendaftaran"
+                                            : jadwal.jam_mulai
+                                                ? `${jadwal.jam_mulai}${
+                                                    jadwal.jam_selesai
+                                                        ? ` - ${jadwal.jam_selesai}`
+                                                        : ""
+                                                } WIB`
+                                                : "Jam belum tersedia"}
+                                    </p>
+                                    <span
+                                        className={`w-fit rounded-full px-2 py-0.5 text-xs ${eventBadge.bgStyle} ${eventBadge.textStyle}`}
+                                    >
+                                        {eventBadge.label}
+                                    </span>
+                                </article>
+                            );
+                        })}
+                    </div>
+                )}
+            </PopoverContent>
+        </Popover>
+    );
+}
+
+const calendarComponents = {DayButton: CalendarPopoverDayButton};
+
 interface projectPendaftaranResponse {
     pendaftaran_akhir: string;
     kelas: {
@@ -172,6 +317,19 @@ export default function Mahasiswa() {
     const [registrationEvents, setRegistrationEvents] = useState<jadwalPerHari[]>([])
     const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
     const [openPopoverDate, setOpenPopoverDate] = useState<string | null>(null);
+    const [mataKuliah, setMataKuliah] = useState<mataKuliahDiambil[]>([]);
+    const [tugasBesar, setTugasBesar] = useState<tugasBesarMatkul[]>([]);
+    const [joinedProjectIds, setJoinedProjectIds] = useState<number[]>([]);
+    const stats={
+        mataKuliahAktif:mataKuliah.length,
+        tugasBesarAktif:tugasBesar.length,
+        presentasiTerjadwal:schedule.length,
+        kelompokDiikuti:`${joinedProjectIds.length}/${tugasBesar.length}`
+    }
+    const cardsWithStats = cardConfig.cards.map((card) => ({
+        ...card,
+        statistic: card.statKey ? stats[card.statKey] : card.statistic,
+    }));
     const eventsByDate = useMemo(() => {
         const events: jadwalPerHari[] = [
             ...schedule.map((item) => ({
@@ -191,102 +349,99 @@ export default function Mahasiswa() {
             return groups;
         }, {});
     }, [schedule, registrationEvents]);
+    const calendarPopoverContext = useMemo<CalendarPopoverContextValue>(() => ({
+        eventsByDate,
+        openPopoverDate,
+        onPopoverOpenChange: (dayKey, date, open) => {
+            setOpenPopoverDate(open ? dayKey : null);
+            if (open) setSelectedDate(date);
+        },
+    }), [eventsByDate, openPopoverDate]);
+    // fetch data untuk statistik mata kuliah, tugas besar dan presentasi terjadwal
     useEffect(() => {
-        fetchJadwalKelompok()
-            .then(setSchedule)
-            .catch(console.error);
+        let cancelled = false;
+
+        async function fetchCardStats() {
+            try {
+                const [courses, projects, presentations] = await Promise.all([
+                    fetchMataKuliah(),
+                    fetchTugasBesar(),
+                    fetchJadwalKelompok(),
+                ]);
+
+                if (cancelled) return;
+
+                setMataKuliah(courses);
+                setTugasBesar(projects);
+                setSchedule(presentations);
+            } catch (error) {
+                console.error("Gagal memuat statistik dashboard:", error);
+            }
+        }
+
+        void fetchCardStats();
+
+        return () => {
+            cancelled = true;
+        };
     }, []);
+    // fetch event pendaftaran
     useEffect(() => {
         fetchPendaftaranEvents()
             .then(setRegistrationEvents)
             .catch(console.error);
     }, []);
+    // fetch histori aktivitas mahasiswa
     useEffect(()=>{
         fetchAktivitasMahasiswa().then(setActivity).catch(console.error)
     },[])
-    const calendarPopover=(
-        props:React.ComponentProps<typeof DayButton>
-    )=>{
-        const dayKey=format(props.day.date, "yyyy-MM-dd");
-        const dayEvents = eventsByDate[dayKey] ?? [];
-        const isOpen=openPopoverDate===dayKey;
-        return(
-            <Popover open={isOpen} onOpenChange={(open)=>{
-                setOpenPopoverDate(open? dayKey:null);
-                if (open){
-                    setSelectedDate(props.day.date)
-                }
-            }}>
-                <PopoverTrigger
-                    render={
-                        <CalendarDayButton
-                            locale={id}
-                            {...props}
-                            children={
-                                <>
-                                    <span>{props.children}</span>
-                                    {dayEvents.length > 0 && (
-                                        <>
-                                            <span className="flex items-center gap-1">
-                                                {dayEvents.slice(0, 3).map((event, index) => (
-                                                    <span key={`${event.status}-${event.namaMk}-${index}`}
-                                                          title={statusStyle[event.status].label}
-                                                          className={`size-2 rounded-full ${statusStyle[event.status].dotStyle}`}
-                                                    />
-                                                ))}
-                                            </span>
+    useEffect(() => {
+        if (!user?.email) return;
 
-                                            <span
-                                                className={`h-1 w-3/4 rounded-full ${
-                                                    statusStyle[dayEvents[0].status].dotStyle
-                                                }`}
-                                            />
-                                        </>
-                                    )}
-                                </>
-                            }
-                        />
-                    }/>
-                    <PopoverContent align="start" side={"right"} className="w-72 rounded-2xl border border-slate-200 bg-white p-4 shadow-xl">
-                        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                            <h3 className="font-semibold">
-                                {format(props.day.date, "EEEE, d MMM", { locale: id })}
-                            </h3>
-                            <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-600">{dayEvents.length} Acara</span>
-                        </div>
-                        {dayEvents.length === 0 ? (
-                            <p className="py-4 text-sm text-slate-500">
-                                Tidak ada jadwal pada tanggal ini.
-                            </p>
-                        ) : (
-                            <div className="divide-y divide-slate-100">
-                                {dayEvents.map((jadwal) => (
-                                    <article key={`${jadwal.namaMk}-${jadwal.jam_mulai}`} className="flex flex-col gap-1 py-3">
-                                            <h4 className="font-semibold text-slate-800">
-                                                {jadwal.namaMk}
-                                            </h4>
-                                            <p className="text-sm text-slate-500">
-                                                {jadwal.jenis === "Pendaftaran"
-                                                    ? "Batas akhir pendaftaran"
-                                                    : jadwal.jam_mulai
-                                                        ? format(parseISO(jadwal.jam_mulai), "HH:mm") + " WIB" +
-                                                          (jadwal.jam_selesai
-                                                              ? " - " + format(parseISO(jadwal.jam_selesai), "HH:mm") + " WIB"
-                                                              : "")
-                                                        : "Jam belum tersedia"}
-                                                {jadwal.ruangan ? " · " + jadwal.ruangan : ""}
-                                            </p>
-                                            <span className={"w-fit rounded-full px-2 py-0.5 text-xs " + statusStyle[jadwal.status].bgStyle + " " + statusStyle[jadwal.status].textStyle}>
-                                                {statusStyle[jadwal.status].label}
-                                            </span>
-                                    </article>
-                                ))}
-                            </div>
-                        )}
-                    </PopoverContent>
-            </Popover>
-        )
-    }
+        let cancelled = false;
+
+        async function fetchJoinedProjects() {
+            try {
+                const results = await Promise.all(
+                    tugasBesar.map(async (project) => {
+                        const res = await apiFetch(
+                            `/api/projects/${project.id_tubes}/groups`
+                        );
+
+                        if (!res.ok) {
+                            throw new Error(
+                                `Gagal mengambil kelompok untuk tubes ${project.id_tubes}`
+                            );
+                        }
+
+                        const groups: kelompokTubesResponse[] = await res.json();
+
+                        const joined = groups.some((group) =>
+                            group.anggotaKelompok.some(
+                                (member) => member.mahasiswa.pengguna.email === user?.email
+                            )
+                        );
+
+                        return joined ? project.id_tubes : null;
+                    })
+                );
+
+                if (!cancelled) {
+                    setJoinedProjectIds(
+                        results.filter((id): id is number => id !== null)
+                    );
+                }
+            } catch (error) {
+                console.error(error);
+            }
+        }
+
+        void fetchJoinedProjects();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [tugasBesar, user?.email]);
     return(
         <div className="flex flex-col p-8 gap-8">
             <header className="flex flex-col gap-1">
@@ -294,8 +449,8 @@ export default function Mahasiswa() {
                 <p className="text-[#94A3B8] font-medium text-sm">Jangan lupa perhatikan jadwalmu minggu ini!</p>
             </header>
             <div className="grid grid-cols-4 gap-6">
-                {cardConfig.cards.map((card, index)=> (
-                    <StatCard key={index} item={card} />
+                {cardsWithStats.map((card)=>(
+                    <StatCard key={card.statKey?? card.title} item={card}/>
                 ))}
             </div>
             <div className="flex items-stretch gap-8 w-full">
@@ -316,13 +471,26 @@ export default function Mahasiswa() {
                     </CardHeader>
                     <CardContent className="w-full">
                         <div>
-                            <Calendar mode={"single"} required components={{DayButton: calendarPopover,}} selected={selectedDate} onSelect={setSelectedDate} month={month} onMonthChange={setMonth} fixedWeeks className="[--cell-size:--spacing(6)]" classNames={{
-                                nav: "hidden",
-                                month_caption: "hidden",
-                                day_button: "border-2 border-transparent",
-                                selected:
-                                "border-blue-500 bg-transparent text-slate-900 hover:bg-transparent hover:text-slate-900",
-                            }}/>
+                            <CalendarPopoverContext.Provider value={calendarPopoverContext}>
+                                <Calendar
+                                    mode="single"
+                                    required
+                                    components={calendarComponents}
+                                    selected={selectedDate}
+                                    onSelect={setSelectedDate}
+                                    month={month}
+                                    onMonthChange={setMonth}
+                                    fixedWeeks
+                                    className="[--cell-size:--spacing(6)]"
+                                    classNames={{
+                                        nav: "hidden",
+                                        month_caption: "hidden",
+                                        day_button: "border-2 border-transparent",
+                                        selected:
+                                            "border-blue-500 bg-transparent text-slate-900 hover:bg-transparent hover:text-slate-900",
+                                    }}
+                                />
+                            </CalendarPopoverContext.Provider>
                         </div>
                     </CardContent>
                 </Card>
