@@ -24,7 +24,7 @@ const dummyJadwalMahasiswa: CardJadwal[] = [
     day: "Senin",
     startTime: "08:00",
     endTime: "10:00",
-    room: "Ruang 301",
+    location: "Ruang 301",
   },
   {
     title: "Pemrograman Berbasis Web",
@@ -32,7 +32,7 @@ const dummyJadwalMahasiswa: CardJadwal[] = [
     day: "Selasa",
     startTime: "10:00",
     endTime: "12:00",
-    room: "Lab Komputer 1",
+    location: "Lab Komputer 1",
   },
   {
     title: "Sistem Operasi",
@@ -40,7 +40,7 @@ const dummyJadwalMahasiswa: CardJadwal[] = [
     day: "Rabu",
     startTime: "09:00",
     endTime: "11:00",
-    room: "Ruang 204",
+    location: "Ruang 204",
   },
   {
     title: "Keamanan Informasi",
@@ -48,7 +48,7 @@ const dummyJadwalMahasiswa: CardJadwal[] = [
     day: "Kamis",
     startTime: "13:00",
     endTime: "15:00",
-    room: "Ruang 305",
+    location: "Ruang 305",
   },
   {
     title: "Matematika Diskrit",
@@ -56,7 +56,7 @@ const dummyJadwalMahasiswa: CardJadwal[] = [
     day: "Senin",
     startTime: "09:00",
     endTime: "11:00",
-    room: "Ruang 302",
+    location: "Ruang 302",
   },
   {
     title: "Pemrograman Berbasis Web",
@@ -64,7 +64,7 @@ const dummyJadwalMahasiswa: CardJadwal[] = [
     day: "Selasa",
     startTime: "10:30",
     endTime: "12:30",
-    room: "Lab Komputer 2",
+    location: "Lab Komputer 2",
   },
   {
     title: "Sistem Operasi",
@@ -72,7 +72,7 @@ const dummyJadwalMahasiswa: CardJadwal[] = [
     day: "Rabu",
     startTime: "13:00",
     endTime: "15:00",
-    room: "Ruang 205",
+    location: "Ruang 205",
   },
   {
     title: "Basis Data",
@@ -80,7 +80,7 @@ const dummyJadwalMahasiswa: CardJadwal[] = [
     day: "Jumat",
     startTime: "08:00",
     endTime: "10:00",
-    room: "Ruang 301",
+    location: "Ruang 301",
   },
   {
     title: "Basis Data",
@@ -88,7 +88,7 @@ const dummyJadwalMahasiswa: CardJadwal[] = [
     day: "Senin",
     startTime: "08:30",
     endTime: "10:30",
-    room: "Ruang 303",
+    location: "Ruang 303",
   },
   {
     title: "Rekayasa Perangkat Lunak",
@@ -96,7 +96,7 @@ const dummyJadwalMahasiswa: CardJadwal[] = [
     day: "Selasa",
     startTime: "13:00",
     endTime: "15:00",
-    room: "Ruang 305",
+    location: "Ruang 305",
   },
   {
     title: "Keamanan Informasi",
@@ -104,7 +104,7 @@ const dummyJadwalMahasiswa: CardJadwal[] = [
     day: "Rabu",
     startTime: "09:30",
     endTime: "11:30",
-    room: "Ruang 204",
+    location: "Ruang 204",
   },
   {
     title: "Pemrograman Berbasis Web",
@@ -112,7 +112,7 @@ const dummyJadwalMahasiswa: CardJadwal[] = [
     day: "Kamis",
     startTime: "13:00",
     endTime: "15:00",
-    room: "Lab Komputer 1",
+    location: "Lab Komputer 1",
   },
 ];
 
@@ -122,7 +122,7 @@ export default function JadwalKelompok() {
   const [selectedDate, setSelectedDate] = useState("");
   const [startTime, setStartTime] = useState("");
   const [endTime, setEndTime] = useState("");
-  const [room, setRoom] = useState("");
+  const [location, setLocation] = useState("");
 
   const loadJadwal = useCallback(async (): Promise<CardJadwal[]> => {
     return dummyJadwalMahasiswa;
@@ -143,7 +143,7 @@ export default function JadwalKelompok() {
     setSelectedDate("");
     setStartTime(slot.startTime);
     setEndTime(addOneHour(slot.startTime));
-    setRoom("");
+    setLocation("");
     setIsDialogOpen(true);
   }
 
@@ -201,7 +201,7 @@ export default function JadwalKelompok() {
             setSelectedDate("");
             setStartTime("");
             setEndTime("");
-            setRoom("");
+            setLocation("");
           }
         }}
       >
@@ -221,7 +221,10 @@ export default function JadwalKelompok() {
               <section className="flex flex-col gap-4">
                 <h3 className="font-semibold">Detail Jadwal</h3>
                 <div className="flex flex-col gap-2">
-                  <label htmlFor="schedule-date" className="text-sm font-medium">
+                  <label
+                    htmlFor="schedule-date"
+                    className="text-sm font-medium"
+                  >
                     Tanggal
                   </label>
                   <input
@@ -279,13 +282,16 @@ export default function JadwalKelompok() {
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label htmlFor="schedule-room" className="text-sm font-medium">
+                  <label
+                    htmlFor="schedule-location"
+                    className="text-sm font-medium"
+                  >
                     Ruangan
                   </label>
                   <Input
-                    id="schedule-room"
-                    value={room}
-                    onChange={(event) => setRoom(event.target.value)}
+                    id="schedule-location"
+                    value={location}
+                    onChange={(event) => setLocation(event.target.value)}
                     placeholder="Contoh: Ruang TA 1"
                     className="h-10"
                   />
@@ -301,25 +307,29 @@ export default function JadwalKelompok() {
                     </p>
                   </div>
                   <div className="mt-3 flex flex-col gap-3">
-                    {selectedSlot.conflictingSchedules.map((schedule, index) => (
-                      <div
-                        key={`${schedule.participant}-${schedule.title}-${index}`}
-                        className="w-full rounded-lg border border-amber-200 bg-white/50 px-2 py-4"
-                      >
-                        <p className="text-sm font-semibold text-amber-900">
-                          {schedule.participant}
-                        </p>
-                        <p className="mt-2 text-sm leading-relaxed text-amber-800">
-                          Memiliki jadwal{" "}
-                          <span className="font-semibold">{schedule.title}</span>{" "}
-                          pada pukul{" "}
-                          <span className="font-semibold">
-                            {schedule.startTime} – {schedule.endTime}
-                          </span>
-                          {schedule.room && ` di ${schedule.room}`}.
-                        </p>
-                      </div>
-                    ))}
+                    {selectedSlot.conflictingSchedules.map(
+                      (schedule, index) => (
+                        <div
+                          key={`${schedule.participant}-${schedule.title}-${index}`}
+                          className="w-full rounded-lg border border-amber-200 bg-white/50 px-2 py-4"
+                        >
+                          <p className="text-sm font-semibold text-amber-900">
+                            {schedule.participant}
+                          </p>
+                          <p className="mt-2 text-sm leading-relaxed text-amber-800">
+                            Memiliki jadwal{" "}
+                            <span className="font-semibold">
+                              {schedule.title}
+                            </span>{" "}
+                            pada pukul{" "}
+                            <span className="font-semibold">
+                              {schedule.startTime} – {schedule.endTime}
+                            </span>
+                            {schedule.location && ` di ${schedule.location}`}.
+                          </p>
+                        </div>
+                      ),
+                    )}
                   </div>
                 </section>
               )}
@@ -327,13 +337,15 @@ export default function JadwalKelompok() {
           </div>
 
           <DialogFooter className="border-t bg-gray-50 px-7 py-5 sm:justify-end">
-            <DialogClose asChild>
-              <Button variant="outline" className="rounded-xl px-5">
-                Batal
-              </Button>
+            <DialogClose
+              render={<Button variant="outline" className="rounded-xl px-5" />}
+            >
+              Batal
             </DialogClose>
             <Button
-              disabled={!selectedDate || !startTime || !endTime || duration <= 0}
+              disabled={
+                !selectedDate || !startTime || !endTime || duration <= 0
+              }
               className="rounded-xl bg-blue-600 px-5 hover:bg-blue-700"
             >
               <span className="flex items-center gap-2">
