@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { getCard } from "@/config/cardStat.config.ts";
 import Card from "@/components/card/Card";
-import { StatCard } from "@/components/card/StatCard";
 import { fetchDashboardDosen } from "@/services/Dosen/jadwal";
 import {
   CalendarArrowRightIcon,
@@ -117,17 +116,38 @@ export default function Dosen() {
       </header>
 
       <section className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6 xl:grid-cols-3">
-        {isLoading ? (
-          <p>Memuat statistik...</p>
-        ) : error ? (
+        {error ? (
           <p className="text-sm text-red-500">{error}</p>
         ) : (
-          cardConfig.cards.map((card, index) => (
-            <StatCard
-              key={card.title}
-              item={{ ...card, statistic: statistics[index] ?? 0 }}
-            />
-          ))
+          cardConfig.cards.map((card, index) => {
+            const IconComponent = card.icon;
+            const value = statistics[index] ?? 0;
+            return (
+              <Card key={card.title}>
+                <Card.Content className="p-3">
+                  <div className="flex justify-between items-center w-full gap-2">
+                    <span className="text-xs font-bold tracking-widest uppercase text-[#545454]">
+                      {card.title}
+                    </span>
+                    <div className="w-8 h-8 flex justify-center items-center bg-[#E2E8F0] rounded-lg shrink-0">
+                      <IconComponent size={20} />
+                    </div>
+                  </div>
+                  <div className="text-5xl font-extrabold text-[#1E1E1E]">
+                    {isLoading ? (
+                      <span className="inline-block w-16 h-12 bg-gray-200 animate-pulse rounded" />
+                    ) : (
+                      value
+                    )}
+                  </div>
+                  <div className="text-xs font-medium text-[#757575]">
+                    {card.unit}
+                  </div>
+                </Card.Content>
+                <Card.Footer to={card.path} />
+              </Card>
+            );
+          })
         )}
       </section>
 

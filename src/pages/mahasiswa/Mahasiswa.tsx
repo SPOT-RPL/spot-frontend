@@ -1,7 +1,6 @@
 import type {CardConfig} from "@/types/CardStat.types.ts";
 import {createContext, useContext, useEffect, useMemo, useState} from "react";
 import {getCard} from "@/config/cardStat.config.ts";
-import {StatCard} from "@/components/card/StatCard.tsx";
 import {useAuth} from "@/context/AuthContext.tsx";
 import {Card, CardContent, CardHeader} from "@/components/card/Card.tsx";
 import {
@@ -449,9 +448,30 @@ export default function Mahasiswa() {
                 <p className="text-[#94A3B8] font-medium text-sm">Jangan lupa perhatikan jadwalmu minggu ini!</p>
             </header>
             <div className="grid grid-cols-4 gap-6">
-                {cardsWithStats.map((card)=>(
-                    <StatCard key={card.statKey?? card.title} item={card}/>
-                ))}
+                {cardsWithStats.map((card) => {
+                    const IconComponent = card.icon;
+                    return (
+                        <Card key={card.statKey ?? card.title}>
+                            <Card.Content className="p-3">
+                                <div className="flex justify-between items-center w-full gap-2">
+                                    <span className="text-xs font-bold tracking-widest uppercase text-[#545454]">
+                                        {card.title}
+                                    </span>
+                                    <div className="w-8 h-8 flex justify-center items-center bg-[#E2E8F0] rounded-lg shrink-0">
+                                        <IconComponent size={20} />
+                                    </div>
+                                </div>
+                                <div className="text-5xl font-extrabold text-[#1E1E1E]">
+                                    {card.statistic}
+                                </div>
+                                <div className="text-xs font-medium text-[#757575]">
+                                    {card.unit}
+                                </div>
+                            </Card.Content>
+                            <Card.Footer to={card.path} />
+                        </Card>
+                    );
+                })}
             </div>
             <div className="flex items-stretch gap-8 w-full">
                 <Card variant={"default"} className="w-full">

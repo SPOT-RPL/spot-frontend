@@ -90,21 +90,21 @@ class DosenCardStat implements getCardConfig{
                     statistic:30,
                     unit:"Mata Kuliah",
                     icon: PiChalkboardLight,
-                    path:"/mahasisa/MataKuliah"
+                    path:"/dosen/jadwal-kuliah"
                 },
                 {
                     title:"TUGAS BESAR",
                         statistic:30,
                     unit:"Mata Kuliah",
                     icon: PiStudent,
-                    path:"/mahasiswa/TugasBesar"
+                    path:"/dosen/tugas-besar"
                 },
                 {
                     title:"PRESENTASI TERJADWAL",
                     statistic:20,
                     unit:"Presentasi",
                     icon: BookText,
-                    path:"/mahasiswa/TugasBesar/Jadwal"
+                    path:"/dosen/jadwal-ujian"
                 },
             ]
         }
