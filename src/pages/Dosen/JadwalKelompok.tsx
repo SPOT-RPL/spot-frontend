@@ -95,7 +95,15 @@ export default function JadwalKelompok() {
 
   async function savePresentationSchedule() {
     const roomId = Number(room);
-    if (!projectId || !groupId || !selectedDate || !roomId) return;
+    if (
+      !projectId ||
+      !groupId ||
+      !selectedDate ||
+      !roomId ||
+      !isValidTime(startTime) ||
+      !isValidTime(endTime) ||
+      duration <= 0
+    ) return;
 
     setIsSavingPresentation(true);
     try {
@@ -152,16 +160,11 @@ export default function JadwalKelompok() {
     }
   }
 
-  const timeOptions = Array.from({ length: 25 }, (_, index) => {
-    const totalMinutes = 6 * 60 + index * 30;
-    const hour = Math.floor(totalMinutes / 60);
-    const minute = totalMinutes % 60;
-
-    return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
-  });
+  const isValidTime = (time: string) =>
+    /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time);
 
   const duration = (() => {
-    if (!startTime || !endTime) return 0;
+    if (!isValidTime(startTime) || !isValidTime(endTime)) return 0;
     const [startHour, startMinute] = startTime.split(":").map(Number);
     const [endHour, endMinute] = endTime.split(":").map(Number);
     return endHour * 60 + endMinute - (startHour * 60 + startMinute);
@@ -304,37 +307,36 @@ export default function JadwalKelompok() {
                 </div>
 
                 <div className="flex flex-col gap-2">
-                  <label className="text-sm font-medium">
-                    Waktu (format 24 jam)
-                  </label>
+                  <label className="text-sm font-medium">Waktu</label>
                   <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-                    <select
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={5}
+                      aria-label="Jam mulai, format HH:mm"
                       value={startTime}
                       onChange={(event) => setStartTime(event.target.value)}
-                      className="h-12 w-full rounded-xl border border-input bg-background px-3 text-sm"
-                    >
-                      {timeOptions.map((time) => (
-                        <option key={`start-${time}`} value={time}>
-                          {time}
-                        </option>
-                      ))}
-                    </select>
+                      placeholder="10:00"
+                      className="h-12 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                    />
                     <ArrowRight
                       aria-hidden="true"
                       className="h-5 w-5 text-gray-400"
                     />
-                    <select
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={5}
+                      aria-label="Jam selesai, format HH:mm"
                       value={endTime}
                       onChange={(event) => setEndTime(event.target.value)}
-                      className="h-12 w-full rounded-xl border border-input bg-background px-3 text-sm"
-                    >
-                      {timeOptions.map((time) => (
-                        <option key={`end-${time}`} value={time}>
-                          {time}
-                        </option>
-                      ))}
-                    </select>
+                      placeholder="11:00"
+                      className="h-12 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                    />
                   </div>
+                  <p className="text-sm text-gray-500">
+                    Harap isi waktu dengan format HH:MM
+                  </p>
                   <p className="text-sm text-gray-500">
                     Durasi: {duration > 0 ? formatDuration(duration) : "-"}
                   </p>
@@ -415,8 +417,8 @@ export default function JadwalKelompok() {
             <Button
               disabled={
                 !selectedDate ||
-                !startTime ||
-                !endTime ||
+                !isValidTime(startTime) ||
+                !isValidTime(endTime) ||
                 !Number.isInteger(Number(room)) ||
                 Number(room) <= 0 ||
                 duration <= 0 ||
