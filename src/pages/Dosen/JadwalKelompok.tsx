@@ -141,7 +141,7 @@ export default function JadwalKelompok() {
     setSelectedDate("");
     setStartTime(slot.startTime);
     setEndTime(addOneHour(slot.startTime));
-    setRoom("");
+    setLocation("");
     setIsDialogOpen(true);
 
     if (!hasLoadedRooms) {
@@ -274,7 +274,7 @@ export default function JadwalKelompok() {
             setSelectedDate("");
             setStartTime("");
             setEndTime("");
-            setRoom("");
+            setLocation("");
           }
         }}
       >
@@ -294,7 +294,10 @@ export default function JadwalKelompok() {
               <section className="flex flex-col gap-4">
                 <h3 className="font-semibold">Detail Jadwal</h3>
                 <div className="flex flex-col gap-2">
-                  <label htmlFor="schedule-date" className="text-sm font-medium">
+                  <label
+                    htmlFor="schedule-date"
+                    className="text-sm font-medium"
+                  >
                     Tanggal
                   </label>
                   <input
@@ -343,7 +346,10 @@ export default function JadwalKelompok() {
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label htmlFor="schedule-room" className="text-sm font-medium">
+                  <label
+                    htmlFor="schedule-location"
+                    className="text-sm font-medium"
+                  >
                     Ruangan
                   </label>
                   <select

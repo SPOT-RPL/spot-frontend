@@ -5,7 +5,7 @@ export function jadwalCard({data}: {data: CardJadwal}) {
             <h3>{data.title}</h3>
             <p>{data.participant}</p>
             <span>{data.startTime} - {data.endTime}</span>
-            <span>{data.room}</span>
+            <span>{data.location}</span>
         </div>
     )
 
