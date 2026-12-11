@@ -4,9 +4,13 @@ import Card from "@/components/card/Card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Search, InfoIcon, ArrowUpDown } from "lucide-react";
-import { fetchJadwalUjian } from "@/services/Dosen/jadwal";
+import {
+  fetchJadwalUjian,
+  fetchReplacementLecturers,
+  submitExamSupervisorRequest,
+} from "@/services/Dosen/jadwal";
+import type { DosenPengawasPenggantiOption } from "@/types/Dosen/dosen";
 import type { JadwalUjianResponse } from "@/types/Dosen/jadwalMengajar";
-import type { NamaDosen } from "@/types/Dosen/dosen";
 
 import {
   Dialog,
@@ -76,8 +80,9 @@ export default function JadwalUjian() {
   );
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
-  const dosen: NamaDosen[] = [];
-
+  const [daftarPengawas, setDaftarPengawas] = useState<DosenPengawasPenggantiOption[]>([]);
+  const [isLoadingPengawas, setIsLoadingPengawas] = useState(true);
+  const [pengawasError, setPengawasError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
@@ -85,6 +90,8 @@ export default function JadwalUjian() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedJadwal, setSelectedJadwal] = useState("");
   const [selectedPengawas, setSelectedPengawas] = useState("");
+  const [alasan, setAlasan] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [sortConfig, setSortConfig] = useState<{
     key: SortColumn;
@@ -140,6 +147,8 @@ export default function JadwalUjian() {
   const resetModal = () => {
     setSelectedJadwal("");
     setSelectedPengawas("");
+    setAlasan("");
+    setPengawasError("");
   };
 
   const handleModalOpenChange = (open: boolean) => {
@@ -147,14 +156,27 @@ export default function JadwalUjian() {
     if (!open) resetModal();
   };
 
-  const handleSubmitPengajuan = () => {
-    if (!selectedJadwal || !selectedPengawas) return;
+  const handleSubmitPengajuan = async () => {
+    if (!selectedJadwal || !selectedSchedule || !selectedPengawas || !alasan.trim()) return;
 
-    console.log({
-      jadwalId: Number(selectedJadwal),
-      pengawasPengganti: selectedPengawas,
-    });
-    handleModalOpenChange(false);
+    setIsSubmitting(true);
+    try {
+      await submitExamSupervisorRequest({
+        examId: Number(selectedJadwal),
+        nidnPengganti: selectedPengawas,
+        deskripsi: alasan.trim(),
+      });
+      handleModalOpenChange(false);
+      window.alert("Pengajuan pergantian pengawas berhasil dikirim.");
+    } catch (error) {
+      window.alert(
+        error instanceof Error
+          ? error.message
+          : "Gagal mengirim pengajuan pergantian pengawas",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   useEffect(() => {
@@ -171,6 +193,30 @@ export default function JadwalUjian() {
       }
     }
     void loadJadwal();
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadPengawas() {
+      try {
+        const data = await fetchReplacementLecturers();
+        if (!cancelled) setDaftarPengawas(data);
+      } catch (error) {
+        if (!cancelled) {
+          setPengawasError(
+            error instanceof Error ? error.message : "Gagal memuat daftar dosen",
+          );
+        }
+      } finally {
+        if (!cancelled) setIsLoadingPengawas(false);
+      }
+    }
+
+    void loadPengawas();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   return (
@@ -472,30 +518,58 @@ export default function JadwalUjian() {
             )}
 
             <div className="flex flex-col gap-2">
-              <label className="text-sm font-medium">
+              <label htmlFor="pengawas-pengganti" className="text-sm font-medium">
                 Kandidat Pengawas Pengganti
               </label>
-
               <Select
                 value={selectedPengawas}
                 onValueChange={(value) => setSelectedPengawas(value ?? "")}
               >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Pilih kandidat pengawas"/>
+                <SelectTrigger id="pengawas-pengganti" className="w-full">
+                  <SelectValue
+                    placeholder={
+                      isLoadingPengawas ? "Memuat daftar dosen..." : "Pilih kandidat pengawas"
+                    }
+                  >
+                    {daftarPengawas.find((dosen) => dosen.nidn === selectedPengawas)
+                      ?.nama_lengkap}
+                  </SelectValue>
                 </SelectTrigger>
-
                 <SelectContent className="[&_.lucide-check]:hidden">
-                  {dosen.map((pengawas) => (
-                    <SelectItem
-                      className="pr-2"
-                      key={pengawas.pengguna.nama_lengkap}
-                      value={pengawas.pengguna.nama_lengkap}
-                    >
-                      {pengawas.pengguna.nama_lengkap}
+                  {daftarPengawas.length > 0 ? (
+                    daftarPengawas.map((dosen) => (
+                      <SelectItem
+                        key={dosen.nidn}
+                        value={dosen.nidn.trim()}
+                        className="pr-2"
+                      >
+                        {dosen.nama_lengkap}
+                      </SelectItem>
+                    ))
+                  ) : (
+                    <SelectItem value="__empty__" disabled>
+                      {isLoadingPengawas ? "Memuat daftar dosen..." : "Daftar dosen kosong"}
                     </SelectItem>
-                  ))}
+                  )}
                 </SelectContent>
               </Select>
+              {pengawasError && (
+                <p className="text-sm text-red-600">{pengawasError}</p>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <label htmlFor="alasan-pengajuan" className="text-sm font-medium">
+                Alasan
+              </label>
+              <textarea
+                id="alasan-pengajuan"
+                value={alasan}
+                onChange={(event) => setAlasan(event.target.value)}
+                placeholder="Tuliskan alasan pengajuan pergantian pengawas"
+                rows={4}
+                className="w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+              />
             </div>
           </div>
 
@@ -510,11 +584,16 @@ export default function JadwalUjian() {
 
             <Button
               type="button"
-              disabled={!selectedJadwal || !selectedPengawas}
+              disabled={
+                !selectedJadwal ||
+                !selectedPengawas ||
+                !alasan.trim() ||
+                isSubmitting
+              }
               className="bg-[#4F75D9] text-white hover:bg-[#4166C5]"
               onClick={handleSubmitPengajuan}
             >
-              Kirim Pengajuan
+              {isSubmitting ? "Mengirim..." : "Kirim Pengajuan"}
             </Button>
           </DialogFooter>
         </DialogContent>

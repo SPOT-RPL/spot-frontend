@@ -1,4 +1,3 @@
-import type { NamaDosen } from "@/types/Dosen/dosen";
 export interface Jadwal {
   id: string | number;
   title: string;
@@ -42,7 +41,8 @@ export interface JadwalUjianResponse {
   };
 }
 
-export interface JadwalUjianApiResponse {
-  examSchedule: JadwalUjianResponse[];
-  replacementLecturer: NamaDosen[];
+export interface SubmitPengajuanGantiPengawas {
+  examId: number;
+  nidnPengganti: string;
+  deskripsi: string;
 }
