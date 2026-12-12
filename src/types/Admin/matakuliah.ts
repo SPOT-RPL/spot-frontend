@@ -2,6 +2,7 @@ export type HariType = "Senin" | "Selasa" | "Rabu" | "Kamis" | "Jumat";
 
 export interface JadwalKuliahRaw {
   id_jadwalKuliah?: number;
+  id_ruangan?: number;
   hari?: string;
   jam_mulai?: string;
   jam_akhir?: string;
@@ -34,10 +35,13 @@ export interface MataKuliahSchedule {
   hari: string;
   jam_mulai: string;
   jam_akhir: string;
+  id_ruangan?: number;
+  nama_ruangan?: string;
 }
 
 export interface MataKuliahResponse {
   id: string;
+  id_kelas?: number;
   kode_mk: string;
   nama_mk: string;
   nama_kelas: string;
@@ -60,4 +64,18 @@ export interface AddMataKuliahPayload {
 export interface AddMataKuliahResponse {
   kode_mk: string;
   nama_mk: string;
+}
+
+export interface UpdateMataKuliahPayload {
+  kode_mk: string;
+  id_kelas: number;
+  nama_mk: string;
+  nama_kelas: string;
+  nidn: string;
+  jadwalKuliah: Array<{
+    hari: HariType;
+    jam_mulai: string;
+    jam_akhir: string;
+    id_ruangan: number;
+  }>;
 }
