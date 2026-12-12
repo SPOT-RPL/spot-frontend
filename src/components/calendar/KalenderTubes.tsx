@@ -42,7 +42,7 @@ function groupOverlappingSchedules(
   const conflictGroups: ConflictGroup[] = [];
   sortedSchedules.forEach((schedule) => {
     const lastGroup = conflictGroups[conflictGroups.length - 1];
-    if (!lastGroup || schedule.startTime >= lastGroup.endTime) {
+    if (!lastGroup || schedule.startTime > lastGroup.endTime) {
       conflictGroups.push({
         startTime: schedule.startTime,
         endTime: schedule.endTime,
