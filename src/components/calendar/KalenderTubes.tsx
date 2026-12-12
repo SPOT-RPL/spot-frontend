@@ -1,3 +1,4 @@
+import { addDays, format, startOfWeek } from "date-fns";
 import { LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { CardJadwal } from "@/types/cardJadwal.types.ts";
@@ -49,6 +50,11 @@ function groupOverlappingSchedules(
       });
     } else {
       lastGroup.schedules.push(schedule);
+      lastGroup.schedules.sort(
+        (a, b) =>
+          Number(b.category === "presentation") -
+          Number(a.category === "presentation"),
+      );
 
       if (schedule.endTime > lastGroup.endTime) {
         lastGroup.endTime = schedule.endTime;
@@ -62,9 +68,16 @@ function groupOverlappingSchedules(
 interface KalenderProps {
   fetchSchedules: () => Promise<CardJadwal[]>;
   onSlotClick: (slot: ModalJadwal) => void;
+  onPresentationClick: (schedule: CardJadwal) => void;
+  weekStart: Date;
 }
 
-export function KalenderTubes({ fetchSchedules, onSlotClick }: KalenderProps) {
+export function KalenderTubes({
+  fetchSchedules,
+  onSlotClick,
+  onPresentationClick,
+  weekStart,
+}: KalenderProps) {
   const [now, setNow] = useState(new Date());
   const [schedules, setSchedules] = useState<CardJadwal[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -83,8 +96,18 @@ export function KalenderTubes({ fetchSchedules, onSlotClick }: KalenderProps) {
   const currentHours = now.getHours();
   const currentMinutes = now.getMinutes();
   const timeString = `${String(currentHours).padStart(2, "0")}:${String(currentMinutes).padStart(2, "0")}`;
-  const isWithinHours = currentHours >= startHour && currentHours <= 18;
   const totalHeight = hours.length * rowHeight;
+  const weekStartDate = format(weekStart, "yyyy-MM-dd");
+  const weekEndDate = format(addDays(weekStart, 5), "yyyy-MM-dd");
+  const isCurrentWeek =
+    startOfWeek(now, { weekStartsOn: 1 }).getTime() === weekStart.getTime();
+  const isWithinHours =
+    isCurrentWeek && currentHours >= startHour && currentHours <= 18;
+  const visibleSchedules = schedules.filter(
+    (schedule) =>
+      !schedule.date ||
+      (schedule.date >= weekStartDate && schedule.date <= weekEndDate),
+  );
 
   function timeToPixels(time: string): number {
     const [h, m] = time.split(":").map(Number);
@@ -112,7 +135,7 @@ export function KalenderTubes({ fetchSchedules, onSlotClick }: KalenderProps) {
     });
   }
 
-  const days = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat"];
+  const days = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
   const fullWeek = [
     "Minggu",
     "Senin",
@@ -122,7 +145,7 @@ export function KalenderTubes({ fetchSchedules, onSlotClick }: KalenderProps) {
     "Jumat",
     "Sabtu",
   ];
-  const todayDay = fullWeek[now.getDay()];
+  const todayDay = isCurrentWeek ? fullWeek[now.getDay()] : "";
 
   return (
     <div className="relative w-full max-h-[80vh] overflow-y-auto border border-[#E5E7EB] rounded-xl bg-white shadow-xs">
@@ -132,7 +155,7 @@ export function KalenderTubes({ fetchSchedules, onSlotClick }: KalenderProps) {
         </div>
       )}
       {/* ── Sticky header ── */}
-      <div className="sticky top-0 z-30 grid grid-cols-[80px_repeat(5,1fr)] border-b border-[#E5E7EB]">
+      <div className="sticky top-0 z-30 grid grid-cols-[80px_repeat(6,1fr)] border-b border-[#E5E7EB]">
         <div className="flex justify-center items-center text-xs py-3 border-r border-[#E5E7EB] bg-white">
           WIB
         </div>
@@ -151,7 +174,7 @@ export function KalenderTubes({ fetchSchedules, onSlotClick }: KalenderProps) {
       </div>
 
       <div
-        className="relative grid grid-cols-[80px_repeat(5,1fr)]"
+        className="relative grid grid-cols-[80px_repeat(6,1fr)]"
         style={{ height: `${totalHeight}px` }}
       >
         {isWithinHours && (
@@ -185,10 +208,10 @@ export function KalenderTubes({ fetchSchedules, onSlotClick }: KalenderProps) {
 
         {days.map((day) => {
           const isToday = day === todayDay;
-          const scheduleData = schedules
+          const daySchedules = visibleSchedules
             .filter((item) => item.day === day)
             .sort((a, b) => a.startTime.localeCompare(b.startTime));
-          const conflictGroups = groupOverlappingSchedules(scheduleData);
+          const conflictGroups = groupOverlappingSchedules(daySchedules);
           const normalScehdules = conflictGroups.filter(
             (group) => group.schedules.length === 1,
           );
@@ -219,18 +242,23 @@ export function KalenderTubes({ fetchSchedules, onSlotClick }: KalenderProps) {
                 const top = timeToPixels(schedule.startTime);
                 const height =
                   timeToPixels(schedule.endTime) -
-                  timeToPixels(schedule.startTime);
+                  timeToPixels(schedule.startTime) +
+                  rowHeight;
                 return (
                   <div
                     key={`normal-${i}`}
                     onClick={(event) => {
                       event.stopPropagation();
-                      onSlotClick({
-                        day,
-                        startTime: schedule.startTime,
-                        isConflict: true,
-                        conflictingSchedules: [schedule],
-                      });
+                      if (schedule.category === "presentation") {
+                        onPresentationClick(schedule);
+                      } else {
+                        onSlotClick({
+                          day,
+                          startTime: schedule.startTime,
+                          isConflict: true,
+                          conflictingSchedules: [schedule],
+                        });
+                      }
                     }}
                     className="absolute left-1 right-1 z-10 flex flex-col justify-center gap-1 bg-white border-2 border-[#E5E7EB] rounded-xl p-3 hover:shadow-md transition overflow-hidden"
                     style={{
@@ -262,7 +290,9 @@ export function KalenderTubes({ fetchSchedules, onSlotClick }: KalenderProps) {
               {overlappingGroups.map((group, i) => {
                 const top = timeToPixels(group.startTime);
                 const height =
-                  timeToPixels(group.endTime) - timeToPixels(group.startTime);
+                  timeToPixels(group.endTime) -
+                  timeToPixels(group.startTime) +
+                  rowHeight;
 
                 return (
                   <div
@@ -277,11 +307,17 @@ export function KalenderTubes({ fetchSchedules, onSlotClick }: KalenderProps) {
                       height: `${height}px`,
                     }}
                   >
-                    <div className="flex flex-col gap-2 h-full overflow-y-auto">
+                    <div className="flex flex-col gap-2 h-full overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                       {group.schedules.map((schedule, index) => (
                         <div
                           key={`conflict-schedule-${index}`}
-                          className="flex flex-col justify-center gap-1 bg-white border border-[#EADCA6] rounded-lg p-3"
+                          onClick={(event) => {
+                            if (schedule.category === "presentation") {
+                              event.stopPropagation();
+                              onPresentationClick(schedule);
+                            }
+                          }}
+                          className={`flex flex-col justify-center gap-1 bg-white border border-[#EADCA6] rounded-lg p-3 ${schedule.category === "presentation" ? "cursor-pointer" : ""}`}
                         >
                           <h3 className="font-bold text-sm text-[#1F2937] leading-tight">
                             {schedule.title}

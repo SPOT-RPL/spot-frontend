@@ -5,4 +5,6 @@ export interface CardJadwal {
   endTime: string;
   day: string;
   location?: string;
+  date?: string;
+  category?: "course" | "exam" | "presentation";
 }

@@ -80,8 +80,11 @@ export default function DosenKelolaTubes() {
   const jumlahPendaftaran = dataTugasBesar.filter(
     (tugas) => tugas.status === "Pendaftaran",
   ).length;
-  const jumlahTerjadwal = dataTugasBesar.filter(
-    (tugas) => tugas.status === "Terjadwal",
+  const jumlahPenjadwalan = dataTugasBesar.filter(
+    (tugas) => tugas.status === "Penjadwalan",
+  ).length;
+  const jumlahPresentasi = dataTugasBesar.filter(
+    (tugas) => tugas.status === "Presentasi",
   ).length;
   const jumlahSelesai = dataTugasBesar.filter(
     (tugas) => tugas.status === "Selesai",
@@ -212,23 +215,45 @@ export default function DosenKelolaTubes() {
                   </Button>
                   <Button
                     variant="ghost"
-                    className={`${selectedStatus === "Terjadwal" ? "bg-gray-200/50" : "bg-gray-200/20 hover:bg-gray-300/30"} w-full flex px-2.5 py-2 justify-between`}
+                    className={`${selectedStatus === "Penjadwalan" ? "bg-gray-200/50" : "bg-gray-200/20 hover:bg-gray-300/30"} w-full flex px-2.5 py-2 justify-between`}
                     onClick={() => {
-                      setSelectedStatus("Terjadwal");
+                      setSelectedStatus("Penjadwalan");
                       setCurrentPage(1);
                     }}
                   >
                     <div className="flex flex-row items-center gap-2">
                       <div className="w-2 h-2 rounded-sm bg-blue-400"></div>
                       <div className="font-semibold text-xs text-gray-700">
-                        Terjadwal
+                        Penjadwalan
                       </div>
                     </div>
-                    {selectedStatus === "Terjadwal" ? (
+                    {selectedStatus === "Penjadwalan" ? (
                       <Check size={16} color="#2563EB" />
                     ) : (
                       <div className="pr-1 text-gray-400">
-                        {jumlahTerjadwal}
+                        {jumlahPenjadwalan}
+                      </div>
+                    )}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    className={`${selectedStatus === "Presentasi" ? "bg-gray-200/50" : "bg-gray-200/20 hover:bg-gray-300/30"} w-full flex px-2.5 py-2 justify-between`}
+                    onClick={() => {
+                      setSelectedStatus("Presentasi");
+                      setCurrentPage(1);
+                    }}
+                  >
+                    <div className="flex flex-row items-center gap-2">
+                      <div className="w-2 h-2 rounded-sm bg-purple-400"></div>
+                      <div className="font-semibold text-xs text-gray-700">
+                        Presentasi
+                      </div>
+                    </div>
+                    {selectedStatus === "Presentasi" ? (
+                      <Check size={16} color="#2563EB" />
+                    ) : (
+                      <div className="pr-1 text-gray-400">
+                        {jumlahPresentasi}
                       </div>
                     )}
                   </Button>
@@ -275,27 +300,31 @@ export default function DosenKelolaTubes() {
                   className="px-5 py-5 flex items-center justify-between gap-4 min-h-[125px]"
                 >
                   <div className="flex flex-col flex-1 min-w-0 gap-3">
-                    <div className="grid w-full max-w-[420px] shrink-0 grid-cols-[minmax(0,1fr)_120px] items-center gap-2">
+                    <div className="grid w-full max-w-[560px] shrink-0 grid-cols-[minmax(0,1fr)_170px] items-center gap-3">
                       <h2 className="truncate font-semibold text-base text-[#1E293B]">
                         {tugas.title}
                       </h2>
 
                       <Badge
-                        className={`w-[120px] justify-center whitespace-nowrap border-0 ${
+                        className={`w-[170px] shrink-0 justify-center whitespace-nowrap border-0 ${
                           tugas.status === "Selesai"
                             ? "bg-green-100 text-green-700"
-                            : tugas.status === "Terjadwal"
-                              ? "bg-blue-100 text-blue-700"
-                              : "bg-yellow-100 text-yellow-700"
+                            : tugas.status === "Presentasi"
+                              ? "bg-purple-100 text-purple-700"
+                              : tugas.status === "Penjadwalan"
+                                ? "bg-blue-100 text-blue-700"
+                                : "bg-yellow-100 text-yellow-700"
                         }`}
                       >
                         <span
                           className={`w-1.5 h-1.5 shrink-0 rounded-full ${
                             tugas.status === "Selesai"
                               ? "bg-green-500"
-                              : tugas.status === "Terjadwal"
-                                ? "bg-blue-500"
-                                : "bg-yellow-500"
+                              : tugas.status === "Presentasi"
+                                ? "bg-purple-500"
+                                : tugas.status === "Penjadwalan"
+                                  ? "bg-blue-500"
+                                  : "bg-yellow-500"
                           }`}
                         />
                         {tugas.status}

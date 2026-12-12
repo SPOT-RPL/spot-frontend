@@ -1,10 +1,34 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type SubmitEvent } from "react";
 import { useNavigate, useParams } from "react-router";
+import {
+  fetchDetailTubes,
+  fetchKelompokTubes,
+  fetchProjectStudents,
+  updateProjectGroupMembers,
+  UpdateStatusTugasBesar,
+  UpdateTimelinePendaftaran,
+} from "@/services/Dosen/projects";
+import type {
+  DetailTubesData,
+  KelompokTubesCard,
+  ProjectStudentOption,
+  StatusPendaftaran as StatusPendaftaranApi,
+  StatusTugasBesar,
+  UpdateProjectTimeline,
+} from "@/types/Dosen/dosen";
 
 import Card from "@/components/card/Card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
 import {
   Dialog,
   DialogContent,
@@ -26,6 +50,7 @@ import {
   Trash2,
   ArrowRight,
   ChevronDown,
+  Settings,
 } from "lucide-react";
 
 import {
@@ -37,217 +62,38 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 
-type StatusPendaftaran =
+type StatusPendaftaranTampilan =
   | "Pendaftaran Dibuka"
-  | "Pendaftaran Ditutup"
-  | "Belum Dibuka";
+  | "Pendaftaran Ditutup";
 
-type MahasiswaKelompok = {
-  id: number;
-  npm: string;
-  nama: string;
-  initial: string;
-  role: string;
+const statusTugasBesarDot: Record<StatusTugasBesar, string> = {
+  Pendaftaran: "bg-yellow-500",
+  Penjadwalan: "bg-blue-500",
+  Presentasi: "bg-purple-500",
+  Selesai: "bg-green-500",
 };
+
+type MahasiswaKelompok = KelompokTubesCard["anggota"][number];
 
 type JadwalPresentasi = {
   tanggal: string;
   jamMulai: string;
+  jamSelesai?: string;
   ruangan: string;
 };
 
-type Kelompok = {
-  id: number;
-  nama: string;
-  anggota: MahasiswaKelompok[];
-  kapasitas: number;
+type Kelompok = Omit<KelompokTubesCard, "jadwal"> & {
   jadwal: JadwalPresentasi | null;
 };
 
 type PengaturanTubes = {
-  statusPendaftaran: StatusPendaftaran;
+  statusPendaftaran: StatusPendaftaranTampilan;
+  deskripsi: string;
   tanggalMulai: string;
   tanggalSelesai: string;
   jumlahKelompok: number;
   maksimalAnggota: number;
 };
-
-type DetailTubesData = {
-  id: number;
-  mataKuliah: string;
-  dosen: string;
-  waktu: string;
-  kelas: string;
-  statusPendaftaran: StatusPendaftaran;
-  tanggalMulai: string;
-  tanggalSelesai: string;
-  jumlahKelompok: number;
-  maksimalAnggota: number;
-  kelompok: Kelompok[];
-};
-
-const daftarMahasiswaDummy = [
-  {
-    id: 1,
-    npm: "230711001",
-    nama: "Kumara Ivan Anuraga",
-    role: "Ketua Kelompok",
-  },
-  {
-    id: 2,
-    npm: "230711002",
-    nama: "Muhammad Farrell Putra Rifani",
-    role: "Anggota",
-  },
-  { id: 3, npm: "230711003", nama: "Hansel Melkior Leslie", role: "Anggota" },
-  { id: 4, npm: "230711004", nama: "Aditya Pratama", role: "Ketua Kelompok" },
-  { id: 5, npm: "230711005", nama: "Budi Santoso", role: "Anggota" },
-  { id: 6, npm: "230711006", nama: "Clara Febriani", role: "Ketua Kelompok" },
-  { id: 7, npm: "230711007", nama: "Daniel Wijaya", role: "Ketua Kelompok" },
-  { id: 8, npm: "230711008", nama: "Evan Alexander", role: "Anggota" },
-  { id: 9, npm: "230711009", nama: "Farhan Ramadhan", role: "Anggota" },
-  { id: 10, npm: "230711010", nama: "Gabriella Putri", role: "Ketua Kelompok" },
-  { id: 11, npm: "230711011", nama: "Hendra Setiawan", role: "Anggota" },
-  { id: 12, npm: "230711012", nama: "Indra Kurniawan", role: "Ketua Kelompok" },
-  { id: 13, npm: "230711013", nama: "Jessica Natalia", role: "Anggota" },
-  { id: 14, npm: "230711014", nama: "Kevin Jonathan", role: "Ketua Kelompok" },
-  { id: 15, npm: "230711015", nama: "Laura Amanda", role: "Anggota" },
-  {
-    id: 16,
-    npm: "230711016",
-    nama: "Michael Fernando",
-    role: "Ketua Kelompok",
-  },
-  { id: 17, npm: "230711017", nama: "Nadia Putri", role: "Anggota" },
-  { id: 18, npm: "230711018", nama: "Oscar William", role: "Ketua Kelompok" },
-  { id: 19, npm: "230711019", nama: "Putri Maharani", role: "Anggota" },
-  { id: 20, npm: "230711020", nama: "Rafael Christian", role: "Anggota" },
-];
-
-const buatInitial = (nama: string) =>
-  nama
-    .split(" ")
-    .slice(0, 2)
-    .map((kata) => kata[0])
-    .join("")
-    .toUpperCase();
-
-const buatKelompokDummy = (
-  jumlahKelompok: number,
-  seed: number,
-  kapasitas: number,
-): Kelompok[] => {
-  return Array.from({ length: jumlahKelompok }, (_, index) => {
-    const polaAnggota = [kapasitas, Math.max(1, kapasitas - 1), 1];
-    const jumlahAnggota = polaAnggota[index % polaAnggota.length];
-
-    const anggota = Array.from({ length: jumlahAnggota }, (_, memberIndex) => {
-      const mahasiswa =
-        daftarMahasiswaDummy[
-          (seed + index * kapasitas + memberIndex) % daftarMahasiswaDummy.length
-        ];
-
-      return {
-        id: mahasiswa.id,
-        npm: mahasiswa.npm,
-        nama: mahasiswa.nama,
-        initial: buatInitial(mahasiswa.nama),
-        role: memberIndex === 0 ? "Ketua Kelompok" : "Anggota",
-      };
-    });
-
-    return {
-      id: index + 1,
-      nama: `Kelompok ${index + 1}`,
-      anggota,
-      kapasitas,
-      jadwal:
-        seed === 0 && index === 0
-          ? {
-              tanggal: "2026-10-29",
-              jamMulai: "09:30",
-              ruangan: "Labkom 19",
-            }
-          : null,
-    };
-  });
-};
-
-const dataDetailTubes: DetailTubesData[] = [
-  {
-    id: 1,
-    mataKuliah: "Rekayasa Perangkat Lunak",
-    dosen: "Vania Natali S.Kom., M.T.",
-    waktu: "Belum Terjadwal",
-    kelas: "Kelas A",
-    statusPendaftaran: "Pendaftaran Dibuka",
-    tanggalMulai: "2026-09-28",
-    tanggalSelesai: "2026-10-02",
-    jumlahKelompok: 6,
-    maksimalAnggota: 3,
-    kelompok: buatKelompokDummy(6, 0, 3),
-  },
-  {
-    id: 2,
-    mataKuliah: "Basis Data",
-    dosen: "Gede Karya",
-    waktu: "Belum Terjadwal",
-    kelas: "Kelas A",
-    statusPendaftaran: "Pendaftaran Ditutup",
-    tanggalMulai: "2026-09-28",
-    tanggalSelesai: "2026-10-02",
-    jumlahKelompok: 6,
-    maksimalAnggota: 3,
-    kelompok: buatKelompokDummy(6, 3, 3),
-  },
-  {
-    id: 3,
-    mataKuliah: "Pemrograman Berbasis Web",
-    dosen: "Bagoes",
-    waktu: "Belum Terjadwal",
-    kelas: "Kelas A",
-    statusPendaftaran: "Belum Dibuka",
-    tanggalMulai: "2026-11-05",
-    tanggalSelesai: "2026-11-10",
-    jumlahKelompok: 5,
-    maksimalAnggota: 4,
-    kelompok: buatKelompokDummy(5, 6, 4),
-  },
-  {
-    id: 4,
-    mataKuliah: "Keamanan Informasi",
-    dosen: "Mariskha",
-    waktu: "Belum Terjadwal",
-    kelas: "Kelas A",
-    statusPendaftaran: "Belum Dibuka",
-    tanggalMulai: "2026-11-10",
-    tanggalSelesai: "2026-11-15",
-    jumlahKelompok: 4,
-    maksimalAnggota: 4,
-    kelompok: buatKelompokDummy(4, 9, 4),
-  },
-  {
-    id: 5,
-    mataKuliah: "Sistem Operasi",
-    dosen: "Elisati Hulu",
-    waktu: "Belum Terjadwal",
-    kelas: "Kelas A",
-    statusPendaftaran: "Pendaftaran Dibuka",
-    tanggalMulai: "2026-11-20",
-    tanggalSelesai: "2026-11-27",
-    jumlahKelompok: 6,
-    maksimalAnggota: 3,
-    kelompok: buatKelompokDummy(6, 12, 3),
-  },
-];
-
-const buatPengaturanAwal = (data: DetailTubesData): PengaturanTubes => ({
-  statusPendaftaran: data.statusPendaftaran,
-  tanggalMulai: data.tanggalMulai,
-  tanggalSelesai: data.tanggalSelesai,
-  jumlahKelompok: data.jumlahKelompok,
-  maksimalAnggota: data.maksimalAnggota,
-});
 
 const formatTanggalJadwal = (tanggal: string) => {
   if (!tanggal) return "";
@@ -259,6 +105,14 @@ const formatTanggalJadwal = (tanggal: string) => {
     year: "numeric",
   }).format(new Date(`${tanggal}T00:00:00`));
 };
+
+const formatTanggalPeriode = (tanggal: string) =>
+  new Intl.DateTimeFormat("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Jakarta",
+  }).format(new Date(`${tanggal}T00:00:00`));
 
 const tambahSatuJam = (jam: string) => {
   if (!jam) return "";
@@ -272,9 +126,20 @@ const tambahSatuJam = (jam: string) => {
   return `${endHours}:${endMinutes}`;
 };
 
+const hitungDurasiMenit = (jamMulai: string, jamSelesai: string) => {
+  const keMenit = (jam: string) => {
+    const [jamAngka, menit] = jam.split(":").map(Number);
+    return jamAngka * 60 + menit;
+  };
+
+  const durasi = keMenit(jamSelesai) - keMenit(jamMulai);
+  return durasi >= 0 ? durasi : durasi + 24 * 60;
+};
+
 const buatKelompokKosong = (id: number, kapasitas: number): Kelompok => ({
   id,
   nama: `Kelompok ${id}`,
+  status: "Terbuka",
   anggota: [],
   kapasitas,
   jadwal: null,
@@ -283,34 +148,34 @@ const buatKelompokKosong = (id: number, kapasitas: number): Kelompok => ({
 export default function DetailTubes() {
   const navigate = useNavigate();
   const { id } = useParams();
-  const detailTubes = dataDetailTubes.find((item) => item.id === Number(id));
+  const [detailTubes, setDetailTubes] = useState<DetailTubesData | null>(null);
+  const [draftStatusTugasBesar, setDraftStatusTugasBesar] =
+    useState<StatusTugasBesar | "">("");
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
   const [activeTab, setActiveTab] = useState<"kelompok" | "pengaturan">(
     "kelompok",
   );
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 6;
-  const [kelompokList, setKelompokList] = useState<Kelompok[]>(
-    detailTubes?.kelompok ?? [],
-  );
-  const initialSettings = detailTubes
-    ? buatPengaturanAwal(detailTubes)
-    : {
-        statusPendaftaran: "Belum Dibuka" as StatusPendaftaran,
-        tanggalMulai: "",
-        tanggalSelesai: "",
-        jumlahKelompok: 0,
-        maksimalAnggota: 3,
-      };
-
-  const [savedSettings, setSavedSettings] =
-    useState<PengaturanTubes>(initialSettings);
+  const [kelompokList, setKelompokList] = useState<Kelompok[]>([]);
+  const [projectStudents, setProjectStudents] = useState<ProjectStudentOption[]>([]);
+  const [savedSettings, setSavedSettings] = useState<PengaturanTubes>({
+    statusPendaftaran: "Pendaftaran Ditutup",
+    deskripsi: "",
+    tanggalMulai: "",
+    tanggalSelesai: "",
+    jumlahKelompok: 0,
+    maksimalAnggota: 3,
+  });
   const [draftSettings, setDraftSettings] =
-    useState<PengaturanTubes>(initialSettings);
+    useState<PengaturanTubes>(savedSettings);
 
   const [isSettingsSuccessOpen, setIsSettingsSuccessOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editingGroup, setEditingGroup] = useState<Kelompok | null>(null);
+  const [isSavingGroup, setIsSavingGroup] = useState(false);
 
   const [isAddMemberDialogOpen, setIsAddMemberDialogOpen] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState("");
@@ -323,7 +188,7 @@ export default function DetailTubes() {
   });
 
   useEffect(() => {
-    const data = dataDetailTubes.find((item) => item.id === Number(id));
+    let isActive = true;
     setSearch("");
     setCurrentPage(1);
     setActiveTab("kelompok");
@@ -331,19 +196,75 @@ export default function DetailTubes() {
     setIsAddMemberDialogOpen(false);
     setIsScheduleDialogOpen(false);
     setEditingGroup(null);
+    setIsLoading(true);
+    setLoadError("");
+    setProjectStudents([]);
 
-    if (data) {
-      const initial = buatPengaturanAwal(data);
-      setKelompokList(
-        data.kelompok.map((group) => ({
-          ...group,
-          anggota: group.anggota.map((member) => ({ ...member })),
-        })),
-      );
-      setSavedSettings(initial);
-      setDraftSettings(initial);
-    }
+    const loadDetail = async () => {
+      try {
+        const projectId = Number(id);
+        if (!id || !Number.isFinite(projectId)) {
+          throw new Error("ID tugas besar tidak valid.");
+        }
+
+        const project = await fetchDetailTubes(projectId);
+        const [groups, students] = await Promise.all([
+          fetchKelompokTubes(projectId, project.maksimalAnggota),
+          fetchProjectStudents(projectId),
+        ]);
+        if (!isActive) return;
+
+        const settings: PengaturanTubes = {
+          statusPendaftaran:
+            project.statusPendaftaran === "Terbuka"
+              ? "Pendaftaran Dibuka"
+              : "Pendaftaran Ditutup",
+          deskripsi: project.deskripsi,
+          tanggalMulai: project.tanggalMulai,
+          tanggalSelesai: project.tanggalSelesai,
+          jumlahKelompok: project.jumlahKelompok,
+          maksimalAnggota: project.maksimalAnggota,
+        };
+        setDetailTubes(project);
+        setDraftStatusTugasBesar(project.statusTugasBesar);
+        setKelompokList(groups);
+        setProjectStudents(students);
+        setSavedSettings(settings);
+        setDraftSettings(settings);
+      } catch (error) {
+        if (isActive) {
+          setLoadError(
+            error instanceof Error
+              ? error.message
+              : "Gagal memuat data tugas besar.",
+          );
+        }
+      } finally {
+        if (isActive) setIsLoading(false);
+      }
+    };
+
+    void loadDetail();
+    return () => {
+      isActive = false;
+    };
   }, [id]);
+
+  if (isLoading) {
+    return (
+      <div className="w-full py-20 text-center text-sm text-[#94A3B8]">
+        Memuat detail tugas besar...
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="w-full py-20 text-center text-sm text-red-600">
+        {loadError}
+      </div>
+    );
+  }
 
   if (!detailTubes) {
     return (
@@ -374,25 +295,57 @@ export default function DetailTubes() {
   const currentKelompok = filteredKelompok.slice(startIndex, endIndex);
 
   const statusStyle =
-    savedSettings.statusPendaftaran === "Pendaftaran Dibuka"
-      ? "bg-[#FFF7E8] text-[#B45309]"
-      : savedSettings.statusPendaftaran === "Belum Dibuka"
-        ? "bg-[#DBEAFE] text-[#2563EB]"
-        : "bg-[#F1F5F9] text-[#64748B]";
+    detailTubes.statusTugasBesar === "Selesai"
+      ? "bg-green-100 text-green-700"
+      : detailTubes.statusTugasBesar === "Presentasi"
+        ? "bg-purple-100 text-purple-700"
+        : detailTubes.statusTugasBesar === "Penjadwalan"
+          ? "bg-blue-100 text-blue-700"
+          : "bg-yellow-100 text-yellow-700";
 
   const statusDot =
-    savedSettings.statusPendaftaran === "Pendaftaran Dibuka"
-      ? "bg-[#F59E0B]"
-      : savedSettings.statusPendaftaran === "Belum Dibuka"
-        ? "bg-[#3B82F6]"
-        : "bg-[#94A3B8]";
+    detailTubes.statusTugasBesar === "Selesai"
+      ? "bg-green-500"
+      : detailTubes.statusTugasBesar === "Presentasi"
+        ? "bg-purple-500"
+        : detailTubes.statusTugasBesar === "Penjadwalan"
+          ? "bg-blue-500"
+          : "bg-yellow-500";
 
-  const selectedStudents = new Set(
-    editingGroup?.anggota.map((member) => member.nama) ?? [],
+  const statusPendaftaranStyle =
+    detailTubes.statusPendaftaran === "Terbuka"
+      ? "bg-green-100 text-green-700"
+      : "bg-red-100 text-red-700";
+
+  const statusPendaftaranDot =
+    detailTubes.statusPendaftaran === "Terbuka"
+      ? "bg-green-500"
+      : "bg-red-500";
+
+  const assignedStudents = new Set(
+    [
+      ...kelompokList.flatMap((group) =>
+        group.anggota.map((member) => member.id),
+      ),
+      ...(editingGroup?.anggota.map((member) => member.id) ?? []),
+    ],
   );
-  const availableStudents = daftarMahasiswaDummy.filter(
-    (student) => !selectedStudents.has(student.nama),
+  const availableStudents = projectStudents.filter(
+    (student) => !assignedStudents.has(student.npm),
   );
+  const savedGroupMembers = kelompokList
+    .find((group) => group.id === editingGroup?.id)
+    ?.anggota.map((member) => member.id)
+    .sort();
+  const draftGroupMembers = editingGroup?.anggota
+    .map((member) => member.id)
+    .sort();
+  const hasUnsavedMemberChanges =
+    Boolean(editingGroup) &&
+    JSON.stringify(savedGroupMembers) !== JSON.stringify(draftGroupMembers);
+  const selectedStudentName = projectStudents.find(
+    (student) => student.npm === selectedStudent,
+  )?.nama;
 
   const openEditGroup = (groupId: number) => {
     const group = kelompokList.find((item) => item.id === groupId);
@@ -410,16 +363,16 @@ export default function DetailTubes() {
     if (!editingGroup || !selectedStudent) return;
     if (editingGroup.anggota.length >= editingGroup.kapasitas) return;
 
-    const mahasiswa = daftarMahasiswaDummy.find(
-      (student) => student.nama === selectedStudent,
+    const mahasiswa = projectStudents.find(
+      (student) => student.npm === selectedStudent,
     );
 
     if (!mahasiswa) return;
 
     const newMember: MahasiswaKelompok = {
-      ...mahasiswa,
-      initial: buatInitial(mahasiswa.nama),
-      role: editingGroup.anggota.length === 0 ? "Ketua Kelompok" : "Anggota",
+      id: mahasiswa.npm,
+      nama: mahasiswa.nama,
+      initial: mahasiswa.initial,
     };
 
     setEditingGroup((current) =>
@@ -431,34 +384,54 @@ export default function DetailTubes() {
     setIsAddMemberDialogOpen(false);
   };
 
-  const handleRemoveMember = (memberId: number) => {
+  const handleRemoveMember = (memberId: string) => {
     setEditingGroup((current) => {
       if (!current) return current;
 
-      const anggotaBaru = current.anggota
-        .filter((member) => member.id !== memberId)
-        .map((member, index) => ({
-          ...member,
-          role: index === 0 ? "Ketua Kelompok" : "Anggota",
-        }));
+      const anggotaBaru = current.anggota.filter(
+        (member) => member.id !== memberId,
+      );
 
       return { ...current, anggota: anggotaBaru };
     });
   };
 
-  const handleSaveGroup = () => {
-    if (!editingGroup) return;
+  const handleSaveGroup = async () => {
+    if (!editingGroup || isSavingGroup) return;
 
-    setKelompokList((current) =>
-      current.map((group) =>
-        group.id === editingGroup.id ? editingGroup : group,
-      ),
-    );
-    setIsEditDialogOpen(false);
-    setEditingGroup(null);
+    setIsSavingGroup(true);
+    try {
+      const updatedGroup = {
+        ...editingGroup,
+        status:
+          editingGroup.anggota.length >= editingGroup.kapasitas
+            ? ("Lengkap" as const)
+            : ("Terbuka" as const),
+      };
+
+      await updateProjectGroupMembers(editingGroup.id, {
+        npm: editingGroup.anggota.map((member) => member.id),
+      });
+
+      setKelompokList((current) =>
+        current.map((group) =>
+          group.id === updatedGroup.id ? updatedGroup : group,
+        ),
+      );
+      setIsEditDialogOpen(false);
+      setEditingGroup(null);
+    } catch (error) {
+      window.alert(
+        error instanceof Error
+          ? error.message
+          : "Gagal menyimpan anggota kelompok",
+      );
+    } finally {
+      setIsSavingGroup(false);
+    }
   };
 
-  const handleSaveSchedule = (event: FormEvent<HTMLFormElement>) => {
+  const handleSaveSchedule = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!editingGroup) return;
 
@@ -475,8 +448,13 @@ export default function DetailTubes() {
     setIsScheduleDialogOpen(false);
   };
 
-  const handleSaveSettings = (event: FormEvent<HTMLFormElement>) => {
+  const handleSaveSettings = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
+
+    if (!draftStatusTugasBesar) {
+      window.alert("Pilih status tugas besar terlebih dahulu.");
+      return;
+    }
 
     if (draftSettings.tanggalSelesai < draftSettings.tanggalMulai) {
       window.alert("Tanggal selesai harus setelah tanggal mulai.");
@@ -504,43 +482,88 @@ export default function DetailTubes() {
       return;
     }
 
-    setSavedSettings({ ...draftSettings });
-    setCurrentPage(1);
+    const registrationStatus: StatusPendaftaranApi =
+      draftSettings.statusPendaftaran === "Pendaftaran Dibuka"
+        ? "Terbuka"
+        : "Tertutup";
+    const settingsToSave: PengaturanTubes = {
+      ...draftSettings,
+      statusPendaftaran:
+        registrationStatus === "Terbuka"
+          ? "Pendaftaran Dibuka"
+          : "Pendaftaran Ditutup",
+    };
 
-    setKelompokList((current) => {
-      const updated = current
-        .slice(0, draftSettings.jumlahKelompok)
-        .map((group) => {
-          const anggota = group.anggota
-            .slice(0, draftSettings.maksimalAnggota)
-            .map((member, index) => ({
-              ...member,
-              role: index === 0 ? "Ketua Kelompok" : "Anggota",
-            }));
+    const payload: UpdateProjectTimeline = {
+      description: draftSettings.deskripsi,
+      start: draftSettings.tanggalMulai,
+      end: draftSettings.tanggalSelesai,
+      groupAmount: draftSettings.jumlahKelompok,
+      maxGroupSize: draftSettings.maksimalAnggota,
+      registrationStatus,
+    };
 
-          return {
+    try {
+      await UpdateTimelinePendaftaran(detailTubes.id, payload);
+      if (draftStatusTugasBesar !== detailTubes.statusTugasBesar) {
+        await UpdateStatusTugasBesar(detailTubes.id, {
+          newStatus: draftStatusTugasBesar,
+        });
+      }
+
+      setDraftSettings(settingsToSave);
+      setSavedSettings(settingsToSave);
+      setDetailTubes((current) =>
+        current
+          ? {
+              ...current,
+              statusTugasBesar: draftStatusTugasBesar,
+              statusPendaftaran: registrationStatus,
+              deskripsi: draftSettings.deskripsi,
+              tanggalMulai: draftSettings.tanggalMulai,
+              tanggalSelesai: draftSettings.tanggalSelesai,
+              jumlahKelompok: draftSettings.jumlahKelompok,
+              maksimalAnggota: draftSettings.maksimalAnggota,
+            }
+          : current,
+      );
+      setCurrentPage(1);
+
+      setKelompokList((current) => {
+        const updated = current
+          .slice(0, draftSettings.jumlahKelompok)
+          .map((group) => ({
             ...group,
             kapasitas: draftSettings.maksimalAnggota,
-            anggota,
-          };
-        });
+            anggota: group.anggota.slice(0, draftSettings.maksimalAnggota),
+          }));
 
-      let nextId =
-        updated.reduce((highest, group) => Math.max(highest, group.id), 0) + 1;
+        let nextId =
+          updated.reduce((highest, group) => Math.max(highest, group.id), 0) +
+          1;
 
-      while (updated.length < draftSettings.jumlahKelompok) {
-        updated.push(buatKelompokKosong(nextId, draftSettings.maksimalAnggota));
-        nextId += 1;
-      }
-      return updated;
-    });
-    setIsSettingsSuccessOpen(true);
-    console.log("Pengaturan Tugas Besar:", draftSettings);
+        while (updated.length < draftSettings.jumlahKelompok) {
+          updated.push(
+            buatKelompokKosong(nextId, draftSettings.maksimalAnggota),
+          );
+          nextId += 1;
+        }
+        return updated;
+      });
+      setIsSettingsSuccessOpen(true);
+    } catch (error) {
+      window.alert(
+        error instanceof Error
+          ? error.message
+          : "Gagal menyimpan perubahan.",
+      );
+    }
   };
 
   const handleCancelSettings = () => {
     setDraftSettings({
       statusPendaftaran: savedSettings.statusPendaftaran,
+      deskripsi: savedSettings.deskripsi,
       tanggalMulai: savedSettings.tanggalMulai,
       tanggalSelesai: savedSettings.tanggalSelesai,
       jumlahKelompok: savedSettings.jumlahKelompok,
@@ -594,24 +617,34 @@ export default function DetailTubes() {
           <div className="border-b border-[#E2E8F0] px-4 py-3 lg:border-b-0 lg:border-r">
             <p className="text-[16px] tracking-wider text-[#64748B]">WAKTU</p>
             <p className="text-[14px] font-semibold text-[#334155]">
-              {detailTubes.waktu}
+              {formatTanggalPeriode(detailTubes.tanggalMulai)} -{" "}
+              {formatTanggalPeriode(detailTubes.tanggalSelesai)}
             </p>
           </div>
 
           <div className="border-b border-[#E2E8F0] px-4 py-3 lg:border-b-0 lg:border-r">
-            <p className="text-[16px] tracking-wider text-[#64748B]">KELAS</p>
-            <p className="text-[14px] font-semibold text-[#334155]">
-              {detailTubes.kelas}
+            <p className="text-[16px] tracking-wider text-[#64748B]">
+              STATUS TUGAS BESAR
             </p>
-          </div>
-
-          <div className="px-4 py-3">
-            <p className="text-[16px] tracking-wider text-[#64748B]">STATUS</p>
             <Badge
               className={`mt-1 rounded-full border-0 px-2 py-1 text-[14px] font-medium ${statusStyle}`}
             >
               <span className={`h-1.5 w-1.5 rounded-full ${statusDot}`} />
-              {savedSettings.statusPendaftaran}
+              {detailTubes.statusTugasBesar}
+            </Badge>
+          </div>
+
+          <div className="px-4 py-3">
+            <p className="text-[16px] tracking-wider text-[#64748B]">
+              STATUS PENDAFTARAN
+            </p>
+            <Badge
+              className={`mt-1 rounded-full border-0 px-2 py-1 text-[14px] font-medium ${statusPendaftaranStyle}`}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${statusPendaftaranDot}`}
+              />
+              {detailTubes.statusPendaftaran}
             </Badge>
           </div>
         </Card.Content>
@@ -652,13 +685,13 @@ export default function DetailTubes() {
                 : "text-[#64748B]"
             }`}
           >
-            <UserRoundPlus
+            <Settings
               size={13}
               className={
                 activeTab === "pengaturan" ? "text-[#2563EB]" : "text-[#64748B]"
               }
             />{" "}
-            Pengaturan Pendaftaran
+            Pengaturan Kelompok
           </Button>
 
           <Button
@@ -690,7 +723,7 @@ export default function DetailTubes() {
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
             {currentKelompok.map((group) => {
               const totalAnggota = group.anggota.length;
-              const penuh = totalAnggota >= group.kapasitas;
+              const penuh = group.status === "Lengkap";
               const badgeAnggota = penuh
                 ? "bg-[#D1FAE5] text-[#059669]"
                 : totalAnggota <= 1
@@ -735,9 +768,6 @@ export default function DetailTubes() {
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-[13px] font-medium text-[#334155]">
                               {member.nama}
-                            </p>
-                            <p className="text-[12px] text-[#94A3B8]">
-                              {member.role}
                             </p>
                           </div>
                         </div>
@@ -877,7 +907,7 @@ export default function DetailTubes() {
                 <div className="flex flex-col gap-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-2xl font-semibold text-[#1E293B]">
-                      Pengaturan Pendaftaran Kelompok
+                      Pengaturan Kelompok
                     </h2>
                     <Badge
                       className={`border-0 ${
@@ -900,43 +930,99 @@ export default function DetailTubes() {
                     </Badge>
                   </div>
                   <p className="max-w-[600px] text-[12px] text-[#64748B]">
-                    Atur periode pendaftaran, jumlah kuota kelompok, dan
+                    Atur periode pendaftaran, jumlah kuota kelompok, status, dan
                     ketentuan pembagian mahasiswa.
                   </p>
                 </div>
 
-                <div className="flex min-w-[245px] items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] px-4 py-3 shadow-sm">
-                  <div>
-                    <p className="text-xs font-semibold text-[#1E293B]">
-                      Pendaftaran Dibuka
-                    </p>
-                    <p className="text-[11px] text-[#94A3B8]">
-                      Mahasiswa dapat mendaftar/bergabung
-                    </p>
+                <div className="flex w-full flex-col gap-3 sm:flex-row lg:w-auto">
+                  <div className="flex min-h-[76px] w-full items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] px-4 py-3 shadow-sm lg:w-[360px]">
+                    <div>
+                      <p className="text-xs font-semibold text-[#1E293B]">
+                        {draftSettings.statusPendaftaran === "Pendaftaran Dibuka"
+                          ? "Pendaftaran Dibuka"
+                          : "Pendaftaran Ditutup"}
+                      </p>
+                      <p className="text-[11px] text-[#94A3B8]">
+                        {draftSettings.statusPendaftaran === "Pendaftaran Dibuka"
+                          ? "Mahasiswa dapat mendaftar/bergabung"
+                          : "Mahasiswa tidak dapat mendaftar/bergabung"}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={
+                        draftSettings.statusPendaftaran === "Pendaftaran Dibuka"
+                      }
+                      aria-label="Aktifkan pendaftaran"
+                      onClick={toggleRegistration}
+                      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
+                        draftSettings.statusPendaftaran === "Pendaftaran Dibuka"
+                          ? "bg-[#2563EB]"
+                          : "bg-[#CBD5E1]"
+                      }`}
+                    >
+                      <span
+                        className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
+                          draftSettings.statusPendaftaran === "Pendaftaran Dibuka"
+                            ? "translate-x-5"
+                            : "translate-x-0.5"
+                        }`}
+                      />
+                    </button>
                   </div>
 
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={
-                      draftSettings.statusPendaftaran === "Pendaftaran Dibuka"
-                    }
-                    aria-label="Aktifkan pendaftaran"
-                    onClick={toggleRegistration}
-                    className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
-                      draftSettings.statusPendaftaran === "Pendaftaran Dibuka"
-                        ? "bg-[#2563EB]"
-                        : "bg-[#CBD5E1]"
-                    }`}
-                  >
-                    <span
-                      className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
-                        draftSettings.statusPendaftaran === "Pendaftaran Dibuka"
-                          ? "translate-x-5"
-                          : "translate-x-0.5"
-                      }`}
-                    />
-                  </button>
+                  <div className="flex min-h-[76px] w-full items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] px-4 py-3 shadow-sm lg:w-[360px]">
+                    <div>
+                      <p className="text-xs font-semibold text-[#1E293B]">
+                        Status Tugas Besar
+                      </p>
+                      <p className="text-[11px] text-[#94A3B8]">
+                        Atur tahap tugas besar
+                      </p>
+                    </div>
+                    <Select
+                      value={draftStatusTugasBesar}
+                      onValueChange={(value) => {
+                        if (value) {
+                          setDraftStatusTugasBesar(value as StatusTugasBesar);
+                        }
+                      }}
+                    >
+                      <SelectTrigger className="h-10 w-[160px] shrink-0 rounded-lg">
+                        <SelectValue placeholder="Pilih status">
+                          {draftStatusTugasBesar && (
+                            <>
+                              <span
+                                className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusTugasBesarDot[draftStatusTugasBesar]}`}
+                              />
+                              {draftStatusTugasBesar}
+                            </>
+                          )}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent side="bottom" align="end">
+                        <SelectItem value="Pendaftaran">
+                          <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusTugasBesarDot.Pendaftaran}`} />
+                          Pendaftaran
+                        </SelectItem>
+                        <SelectItem value="Penjadwalan">
+                          <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusTugasBesarDot.Penjadwalan}`} />
+                          Penjadwalan
+                        </SelectItem>
+                        <SelectItem value="Presentasi">
+                          <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusTugasBesarDot.Presentasi}`} />
+                          Presentasi
+                        </SelectItem>
+                        <SelectItem value="Selesai">
+                          <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusTugasBesarDot.Selesai}`} />
+                          Selesai
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
               </div>
 
@@ -978,6 +1064,28 @@ export default function DetailTubes() {
                     kelompok secara mandiri di portal SPOT.
                   </p>
                 </div>
+              </section>
+
+              <section className="flex flex-col gap-2">
+                <label
+                  htmlFor="deskripsi-tubes"
+                  className="text-md font-semibold text-[#1E293B]"
+                >
+                  Deskripsi <span className="text-red-500">*</span>
+                </label>
+                <textarea
+                  id="deskripsi-tubes"
+                  name="deskripsi"
+                  required
+                  value={draftSettings.deskripsi}
+                  onChange={(event) =>
+                    setDraftSettings((current) => ({
+                      ...current,
+                      deskripsi: event.target.value,
+                    }))
+                  }
+                  className="min-h-[100px] w-full resize-y rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-sm text-[#1E293B] outline-none focus:ring-2 focus:ring-[#4D77D7]/20"
+                />
               </section>
 
               <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -1063,7 +1171,7 @@ export default function DetailTubes() {
                 className="h-9 rounded-lg px-5 text-xs"
               >
                 <Check size={15} />
-                Simpan Pengaturan
+                Simpan
               </Button>
             </Card.Footer>
           </form>
@@ -1100,7 +1208,13 @@ export default function DetailTubes() {
                     </h3>
                   </div>
                   <span className="text-[13px] text-[#94A3B8]">
-                    Durasi: 60 Menit
+                    Durasi:{" "}
+                    {editingGroup.jadwal?.jamSelesai
+                      ? `${hitungDurasiMenit(
+                          editingGroup.jadwal.jamMulai,
+                          editingGroup.jadwal.jamSelesai,
+                        )} Menit`
+                      : "-"}
                   </span>
                 </div>
 
@@ -1119,7 +1233,8 @@ export default function DetailTubes() {
                         <span className="text-[#94A3B8]">|</span>
                         <span className="font-semibold text-[#059669]">
                           {editingGroup.jadwal.jamMulai} -{" "}
-                          {tambahSatuJam(editingGroup.jadwal.jamMulai)} WIB
+                          {editingGroup.jadwal.jamSelesai ??
+                            tambahSatuJam(editingGroup.jadwal.jamMulai)} WIB
                         </span>
                       </div>
                       <div className="flex items-start gap-1.5 text-[10px] text-[#64748B]">
@@ -1130,16 +1245,22 @@ export default function DetailTubes() {
                   ) : (
                     <Badge className="w-fit border border-[#FDE68A] bg-[#FEF3C7] px-3 py-2 text-[11px] font-medium text-[#92400E]">
                       <span className="h-1.5 w-1.5 rounded-full bg-[#F59E0B]" />
-                      Status Alternatif: Belum Ditentukan
+                      Status : Jadwal Belum Ditentukan
                     </Badge>
                   )}
 
                   <Button
                     type="button"
                     variant="outline"
+                    disabled={hasUnsavedMemberChanges}
+                    title={
+                      hasUnsavedMemberChanges
+                        ? "Simpan perubahan anggota terlebih dahulu"
+                        : undefined
+                    }
                     onClick={() =>
                       navigate(
-                        `/dosen/tugas-besar/details/${detailTubes.id}/lihat-jadwal-kelompok`,
+                        `/dosen/tugas-besar/details/${detailTubes.id}/lihat-jadwal-kelompok?groupId=${editingGroup.id}${editingGroup.jadwal?.tanggal ? `&date=${editingGroup.jadwal.tanggal}` : ""}`,
                       )
                     }
                     className="h-9 shrink-0 rounded-lg border-[#E2E8F0] bg-white px-3 text-[12px]"
@@ -1201,9 +1322,6 @@ export default function DetailTubes() {
                         <p className="truncate text-sm font-medium text-[#1E293B]">
                           {member.nama}
                         </p>
-                        <p className="text-[12px] text-[#94A3B8]">
-                          {member.role}
-                        </p>
                       </div>
 
                       <Button
@@ -1230,6 +1348,7 @@ export default function DetailTubes() {
                 <Button
                   type="button"
                   variant="outline"
+                  disabled={isSavingGroup}
                   onClick={() => setIsEditDialogOpen(false)}
                   className="h-9 rounded-lg px-4 text-xs"
                 >
@@ -1238,11 +1357,18 @@ export default function DetailTubes() {
                 <Button
                   type="button"
                   variant="primary"
+                  disabled={isSavingGroup}
                   onClick={handleSaveGroup}
                   className="h-9 rounded-lg px-4 text-xs"
                 >
-                  <Check size={14} />
-                  Simpan Data
+                  {isSavingGroup ? (
+                    "Menyimpan..."
+                  ) : (
+                    <>
+                      <Check size={14} />
+                      Simpan Data
+                    </>
+                  )}
                 </Button>
               </DialogFooter>
             </>
@@ -1267,26 +1393,23 @@ export default function DetailTubes() {
             <label className="text-xs font-semibold text-[#334155]">
               MAHASISWA
             </label>
-            <div className="relative">
-              <select
-                value={selectedStudent}
-                onChange={(event) => setSelectedStudent(event.target.value)}
-                className="h-10 w-full appearance-none rounded-lg border border-[#E2E8F0] bg-white px-3 pr-9 text-sm text-[#1E293B] outline-none focus:ring-2 focus:ring-[#4D77D7]/20"
-              >
-                <option value="" disabled>
-                  Pilih mahasiswa
-                </option>
+            <Select
+              value={selectedStudent}
+              onValueChange={(value) => setSelectedStudent(value ?? "")}
+            >
+              <SelectTrigger className="h-10 w-full rounded-lg border-[#E2E8F0] bg-white text-sm text-[#1E293B]">
+                <SelectValue placeholder="Pilih mahasiswa">
+                  {selectedStudentName}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent side="bottom" align="start" className="max-h-60">
                 {availableStudents.map((student) => (
-                  <option key={student.id} value={student.nama}>
+                  <SelectItem key={student.npm} value={student.npm}>
                     {student.nama}
-                  </option>
+                  </SelectItem>
                 ))}
-              </select>
-              <ChevronDown
-                size={16}
-                className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B]"
-              />
-            </div>
+              </SelectContent>
+            </Select>
             {availableStudents.length === 0 && (
               <p className="text-xs text-[#94A3B8]">
                 Tidak ada mahasiswa lain yang tersedia.
@@ -1438,7 +1561,7 @@ export default function DetailTubes() {
               </DialogTitle>
 
               <DialogDescription className="text-center">
-                Pengaturan pendaftaran tugas besar berhasil diperbarui.
+                Perubahan berhasil diperbaharui.
               </DialogDescription>
             </DialogHeader>
           </div>

@@ -1,9 +1,14 @@
 import { getCookie } from "@/lib/cookies";
 import type { CardJadwal } from "@/types/cardJadwal.types";
-import type { DashboardDosenResponse } from "@/types/Dosen/dosen";
+import type {
+  DashboardDosenResponse,
+  DosenPengawasPenggantiOption,
+  GantiDosenPengawasResponse,
+} from "@/types/Dosen/dosen";
 
 import type {
   JadwalMatkulResponse,
+  SubmitPengajuanGantiPengawas,
   JadwalUjianResponse,
 } from "@/types/Dosen/jadwalMengajar";
 
@@ -97,4 +102,50 @@ export async function fetchJadwalUjian(): Promise<JadwalUjianResponse[]> {
   }
 
   return data as JadwalUjianResponse[];
+}
+
+export async function fetchReplacementLecturers(): Promise<DosenPengawasPenggantiOption[]> {
+  const token = getCookie("accessToken");
+
+  const response = await fetch("/api/lecturer/", {
+    method: "GET",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  });
+
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(
+      data.message || data.error || "Gagal mengambil daftar dosen",
+    );
+  }
+
+  return (data as GantiDosenPengawasResponse[]).map((lecturer) => ({
+    nidn: lecturer.nidn.trim(),
+    nama_lengkap: lecturer.pengguna.nama_lengkap,
+  }));
+}
+
+export async function submitExamSupervisorRequest(
+  payload: SubmitPengajuanGantiPengawas,
+): Promise<void> {
+  const token = getCookie("accessToken");
+
+  const response = await fetch("/api/lecturer/exam-schedule", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(payload),
+  });
+
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(
+      data.message || data.error || "Gagal mengirim pengajuan pengawas",
+    );
+  }
 }
