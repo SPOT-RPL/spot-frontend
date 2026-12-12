@@ -50,15 +50,19 @@ export interface MataKuliahResponse {
   jadwalList: MataKuliahSchedule[];
 }
 
+export interface AddJadwalItem {
+  hari: HariType;
+  jam_mulai: string;
+  jam_akhir: string;
+}
+
 export interface AddMataKuliahPayload {
   kode_mk: string;
   nama_mk: string;
   nama_kelas: string;
   nidn: string;
   id_ruangan: string;
-  hari: HariType;
-  jam_mulai: string;
-  jam_akhir: string;
+  jadwalKuliah: AddJadwalItem[];
 }
 
 export interface AddMataKuliahResponse {

@@ -1,4 +1,5 @@
 import { apiFetch } from "@/lib/apiFetch";
+import { postImportFile } from "@/services/Admin/importFileHelper";
 import type {
   AddMataKuliahPayload,
   AddMataKuliahResponse,
@@ -66,9 +67,9 @@ export async function addMataKuliah(
       className: payload.nama_kelas,
       nidn: payload.nidn,
       roomId: Number(payload.id_ruangan),
-      day: [payload.hari],
-      startTime: [payload.jam_mulai],
-      endTime: [payload.jam_akhir],
+      day: payload.jadwalKuliah.map((item) => item.hari),
+      startTime: payload.jadwalKuliah.map((item) => item.jam_mulai),
+      endTime: payload.jadwalKuliah.map((item) => item.jam_akhir),
     }),
   });
 
@@ -83,18 +84,7 @@ export async function addMataKuliah(
 }
 
 export async function importMataKuliahFile(file: File): Promise<void> {
-  const formData = new FormData();
-  formData.append("file", file);
-
-  const response = await apiFetch("/api/admin/courses/import-file", {
-    method: "POST",
-    body: formData,
-  });
-
-  if (!response.ok) {
-    const data = await response.json().catch(() => null);
-    throw new Error(data?.message || data?.error || `HTTP ${response.status}`);
-  }
+  await postImportFile("/api/admin/courses/import-file", file);
 }
 
 export async function updateMataKuliah(
