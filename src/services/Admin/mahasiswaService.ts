@@ -1,4 +1,5 @@
 import { apiFetch } from "@/lib/apiFetch";
+import { postImportFile } from "@/services/Admin/importFileHelper";
 import type {
   AddMahasiswaPayload,
   AddMahasiswaResponse,
@@ -69,36 +70,11 @@ export async function addMahasiswa(
 }
 
 export async function importMahasiswaFIle(file: File): Promise<void> {
-  const formData = new FormData();
-  formData.append("file", file);
-
-  const response = await apiFetch("/api/admin/student/import-file", {
-    method: "POST",
-    body: formData,
-  });
-
-  if (!response.ok) {
-    const data = await response.json().catch(() => null);
-    throw new Error(data?.message || data?.error || `HTTP ${response.status}`);
-  }
-
-  const disposition = response.headers.get("Content-Disposition");
-  let filename = "student-accounts.xlsx";
-  if (disposition && disposition.includes("filename=")) {
-    filename = disposition.split("filename=")[1].replace(/['"]/g, "").trim();
-  }
-
-  const blob = await response.blob();
-  const url = window.URL.createObjectURL(blob);
-
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-
-  a.remove();
-  window.URL.revokeObjectURL(url);
+  await postImportFile(
+    "/api/admin/student/import-file",
+    file,
+    "student-accounts.xlsx",
+  );
 }
 
 export async function fetchMahasiswaDetail(
