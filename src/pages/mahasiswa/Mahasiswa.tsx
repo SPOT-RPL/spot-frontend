@@ -52,7 +52,8 @@ interface jadwalPresentasiResponse{
     kelompok:{
         tugasBesar:{
             pendaftaran_akhir:string,
-            statusPendaftaran:TugasStatus,
+            status_tugas_besar:TugasStatus,
+            status_pendaftaran:"Terbuka"|"Tertutup",
             kelas:{
                 nama_kelas: string;
                 matakuliah: {
@@ -126,7 +127,7 @@ async function fetchJadwalKelompok():Promise<jadwalPresentasiItem[]> {
         jam_mulai:item.jam_mulai,
         jam_selesai:item.jam_selesai,
         pendaftaranAkhir:item.kelompok.tugasBesar.pendaftaran_akhir,
-        status:item.kelompok.tugasBesar.statusPendaftaran,
+        status:item.kelompok.tugasBesar.status_tugas_besar,
         namaMk:item.kelompok.tugasBesar.kelas.matakuliah.nama_mk,
         dosen:item.kelompok.tugasBesar.kelas.dosen.pengguna.nama_lengkap,
         ruangan:item.ruangan.nama_ruangan,
