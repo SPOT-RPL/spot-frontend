@@ -144,6 +144,7 @@ export default function JadwalKelompok() {
       setRoom("");
       setIsDialogOpen(true);
 
+<<<<<<< Updated upstream
       if (!hasLoadedRooms) {
         setIsLoadingRooms(true);
         fetchRooms()
@@ -158,6 +159,35 @@ export default function JadwalKelompok() {
           })
           .finally(() => setIsLoadingRooms(false));
       }
+=======
+    const endHour = Math.floor(totalMinutes / 60);
+    const endMinute = totalMinutes % 60;
+
+    return `${String(endHour).padStart(2, "0")}:${String(endMinute).padStart(2, "0")}`;
+  }
+
+  function openScheduleDialog(slot: ModalJadwal) {
+    setSelectedSlot(slot);
+    setSelectedDate("");
+    setStartTime(slot.startTime);
+    setEndTime(addOneHour(slot.startTime));
+    setRoom("");
+    setIsDialogOpen(true);
+
+    if (!hasLoadedRooms) {
+      setIsLoadingRooms(true);
+      fetchRooms()
+        .then((data) => {
+          setRooms(data);
+          setHasLoadedRooms(true);
+        })
+        .catch((error) => {
+          window.alert(
+            error instanceof Error ? error.message : "Gagal mengambil ruangan",
+          );
+        })
+        .finally(() => setIsLoadingRooms(false));
+>>>>>>> Stashed changes
     }
 
   const isValidTime = (time: string) =>
@@ -284,6 +314,7 @@ export default function JadwalKelompok() {
                 Tambah Jadwal Presentasi
               </DialogTitle>
 
+<<<<<<< Updated upstream
               <DialogDescription className="text-sm text-gray-500">
                 Atur tanggal dan waktu pelaksanaan presentasi tugas besar.
               </DialogDescription>
@@ -297,6 +328,48 @@ export default function JadwalKelompok() {
                     <label htmlFor="schedule-date" className="text-sm font-medium">
                       Tanggal
                     </label>
+=======
+          if (!open) {
+            setSelectedSlot(null);
+            setSelectedDate("");
+            setStartTime("");
+            setEndTime("");
+            setRoom("");
+          }
+        }}
+      >
+        <DialogContent className="max-h-[90vh] gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-[500px]">
+          <DialogHeader className="border-b px-7 pb-5 pt-7">
+            <DialogTitle className="text-xl font-bold">
+              Tambah Jadwal Presentasi
+            </DialogTitle>
+
+            <DialogDescription className="text-sm text-gray-500">
+              Atur tanggal dan waktu pelaksanaan presentasi tugas besar.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="min-h-0 overflow-y-auto px-7 py-6">
+            <div className="flex flex-col gap-5">
+              <section className="flex flex-col gap-4">
+                <h3 className="font-semibold">Detail Jadwal</h3>
+                <div className="flex flex-col gap-2">
+                  <label htmlFor="schedule-date" className="text-sm font-medium">
+                    Tanggal
+                  </label>
+                  <input
+                    id="schedule-date"
+                    type="date"
+                    value={selectedDate}
+                    onChange={(event) => setSelectedDate(event.target.value)}
+                    className="h-11 w-full rounded-xl border border-gray-200 px-3 text-sm outline-none focus:border-blue-500"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <label className="text-sm font-medium">Waktu</label>
+                  <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+>>>>>>> Stashed changes
                     <input
                       id="schedule-date"
                       type="date"
@@ -306,6 +379,7 @@ export default function JadwalKelompok() {
                     />
                   </div>
 
+<<<<<<< Updated upstream
                   <div className="flex flex-col gap-2">
                     <label className="text-sm font-medium">
                       Waktu (format 24 jam)
@@ -315,6 +389,30 @@ export default function JadwalKelompok() {
                         value={startTime}
                         onChange={(event) => setStartTime(event.target.value)}
                         className="h-12 w-full rounded-xl border border-input bg-background px-3 text-sm"
+=======
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="schedule-room" className="text-sm font-medium">
+                    Ruangan
+                  </label>
+                  <select
+                    id="schedule-room"
+                    value={room}
+                    onChange={(event) => setRoom(event.target.value)}
+                    disabled={isLoadingRooms || rooms.length === 0}
+                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-blue-500/20 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    <option value="">
+                      {isLoadingRooms
+                        ? "Memuat ruangan..."
+                        : rooms.length
+                          ? "Pilih ruangan"
+                          : "Ruangan belum tersedia"}
+                    </option>
+                    {rooms.map((ruangan) => (
+                      <option
+                        key={ruangan.id_ruangan}
+                        value={String(ruangan.id_ruangan)}
+>>>>>>> Stashed changes
                       >
                         {timeOptions.map((time) => (
                           <option key={`start-${time}`} value={time}>
