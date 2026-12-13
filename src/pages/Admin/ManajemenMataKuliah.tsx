@@ -1,4 +1,14 @@
 import Card from "@/components/card/Card";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { AnimatedFileUpload } from "@/components/ui/animated-file-upload";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,6 +24,11 @@ import {
 import { Field, FieldGroup } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -32,10 +47,13 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   addMataKuliah,
+  deleteMataKuliah,
   fetchMataKuliah,
   importMataKuliahFile,
+  updateMataKuliah,
 } from "@/services/Admin/mataKuliahService";
 import type {
+  AddJadwalItem,
   AddMataKuliahPayload,
   HariType,
   MataKuliahResponse,
@@ -47,14 +65,22 @@ import {
   Download,
   FilePlus,
   FileText,
+  Pencil,
   PlusIcon,
   Search,
   SquarePen,
+  Trash2,
 } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 const MAX_IMPORT_FILE_SIZE = 10 * 1024 * 1024;
 const HARI_OPTIONS: HariType[] = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat"];
+
+const DEFAULT_JADWAL_ITEM: AddJadwalItem = {
+  hari: "Senin",
+  jam_mulai: "",
+  jam_akhir: "",
+};
 
 const INITIAL_FORM: AddMataKuliahPayload = {
   kode_mk: "",
@@ -62,10 +88,41 @@ const INITIAL_FORM: AddMataKuliahPayload = {
   nama_kelas: "",
   nidn: "",
   id_ruangan: "",
-  hari: "Senin",
-  jam_mulai: "",
-  jam_akhir: "",
+  jadwalKuliah: [{ ...DEFAULT_JADWAL_ITEM }],
 };
+
+function validateScheduleList(
+  schedules: Array<{ hari: HariType; jam_mulai: string; jam_akhir: string }>,
+): string | null {
+  if (schedules.length === 0) {
+    return "Minimal harus ada 1 jadwal kuliah.";
+  }
+
+  for (const s of schedules) {
+    if (!s.jam_mulai.trim() || !s.jam_akhir.trim()) {
+      return "Semua field jadwal wajib diisi.";
+    }
+    if (s.jam_mulai.trim() >= s.jam_akhir.trim()) {
+      return "Jam akhir harus lebih besar dari jam mulai.";
+    }
+  }
+
+  for (let i = 0; i < schedules.length; i++) {
+    for (let j = i + 1; j < schedules.length; j++) {
+      const a = schedules[i];
+      const b = schedules[j];
+      if (
+        a.hari === b.hari &&
+        a.jam_mulai.trim() < b.jam_akhir.trim() &&
+        a.jam_akhir.trim() > b.jam_mulai.trim()
+      ) {
+        return "Jadwal pada hari yang sama tidak boleh saling bertabrakan.";
+      }
+    }
+  }
+
+  return null;
+}
 
 type CourseSortField = "matakuliah" | "dosen" | "waktu";
 
@@ -86,6 +143,34 @@ export default function ManajemenMataKuliah() {
   const [searchQuery, setSearchQuery] = useState("");
   const [sortField, setSortField] = useState<CourseSortField | null>(null);
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+  const [openPopoverKey, setOpenPopoverKey] = useState<string | null>(null);
+
+  const [editingMatkul, setEditingMatkul] = useState<MataKuliahResponse | null>(
+    null,
+  );
+  const [editForm, setEditForm] = useState<{
+    nama_mk: string;
+    nama_kelas: string;
+    nidn: string;
+    schedules: Array<{
+      hari: HariType;
+      jam_mulai: string;
+      jam_akhir: string;
+      id_ruangan: string;
+    }>;
+  }>({
+    nama_mk: "",
+    nama_kelas: "",
+    nidn: "",
+    schedules: [{ hari: "Senin", jam_mulai: "", jam_akhir: "", id_ruangan: "" }],
+  });
+  const [editError, setEditError] = useState<string | null>(null);
+  const [isEditSubmitting, setIsEditSubmitting] = useState(false);
+
+  const [deletingMatkul, setDeletingMatkul] =
+    useState<MataKuliahResponse | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const loadDataMataKuliah = useCallback(async () => {
     try {
@@ -181,10 +266,43 @@ export default function ManajemenMataKuliah() {
   };
 
   const resetForm = () => {
-    setFormData(INITIAL_FORM);
+    setFormData({
+      ...INITIAL_FORM,
+      jadwalKuliah: [{ ...DEFAULT_JADWAL_ITEM }],
+    });
     setFile(null);
     setActiveTab("input_manual");
     setFormError(null);
+  };
+
+  const handleScheduleChange = (
+    index: number,
+    field: keyof AddJadwalItem,
+    value: string,
+  ) => {
+    setFormData((prev) => ({
+      ...prev,
+      jadwalKuliah: prev.jadwalKuliah.map((item, idx) =>
+        idx === index ? { ...item, [field]: value } : item,
+      ),
+    }));
+  };
+
+  const handleAddSchedule = () => {
+    setFormData((prev) => ({
+      ...prev,
+      jadwalKuliah: [...prev.jadwalKuliah, { ...DEFAULT_JADWAL_ITEM }],
+    }));
+  };
+
+  const handleRemoveSchedule = (index: number) => {
+    setFormData((prev) => {
+      if (prev.jadwalKuliah.length <= 1) return prev;
+      return {
+        ...prev,
+        jadwalKuliah: prev.jadwalKuliah.filter((_, idx) => idx !== index),
+      };
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -219,9 +337,7 @@ export default function ManajemenMataKuliah() {
       !formData.nama_mk.trim() ||
       !formData.nama_kelas.trim() ||
       !formData.nidn.trim() ||
-      !formData.id_ruangan.trim() ||
-      !formData.jam_mulai.trim() ||
-      !formData.jam_akhir.trim()
+      !formData.id_ruangan.trim()
     ) {
       setFormError("Semua field wajib diisi.");
       return;
@@ -232,8 +348,9 @@ export default function ManajemenMataKuliah() {
       return;
     }
 
-    if (formData.jam_mulai >= formData.jam_akhir) {
-      setFormError("Jam akhir harus lebih besar dari jam mulai.");
+    const scheduleError = validateScheduleList(formData.jadwalKuliah);
+    if (scheduleError) {
+      setFormError(scheduleError);
       return;
     }
 
@@ -245,9 +362,11 @@ export default function ManajemenMataKuliah() {
         nama_kelas: formData.nama_kelas.trim(),
         nidn: formData.nidn.trim(),
         id_ruangan: String(roomId),
-        hari: formData.hari,
-        jam_mulai: formData.jam_mulai.trim(),
-        jam_akhir: formData.jam_akhir.trim(),
+        jadwalKuliah: formData.jadwalKuliah.map((item) => ({
+          hari: item.hari,
+          jam_mulai: item.jam_mulai.trim(),
+          jam_akhir: item.jam_akhir.trim(),
+        })),
       });
 
       resetForm();
@@ -259,6 +378,168 @@ export default function ManajemenMataKuliah() {
       );
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleOpenEdit = (item: MataKuliahResponse) => {
+    setOpenPopoverKey(null);
+    setEditError(null);
+    setEditingMatkul(item);
+    setEditForm({
+      nama_mk: item.nama_mk,
+      nama_kelas: item.nama_kelas === "-" ? "" : item.nama_kelas,
+      nidn: item.nidn,
+      schedules:
+        item.jadwalList.length > 0
+          ? item.jadwalList.map((j) => ({
+              hari: (HARI_OPTIONS.includes(j.hari as HariType)
+                ? j.hari
+                : "Senin") as HariType,
+              jam_mulai: j.jam_mulai.slice(0, 5),
+              jam_akhir: j.jam_akhir.slice(0, 5),
+              id_ruangan: j.id_ruangan ? String(j.id_ruangan) : "",
+            }))
+          : [{ hari: "Senin", jam_mulai: "", jam_akhir: "", id_ruangan: "" }],
+    });
+  };
+
+  const closeEditDialog = () => {
+    if (isEditSubmitting) return;
+    setEditingMatkul(null);
+    setEditError(null);
+  };
+
+  const handleEditScheduleChange = (
+    index: number,
+    field: "hari" | "jam_mulai" | "jam_akhir" | "id_ruangan",
+    value: string,
+  ) => {
+    setEditForm((prev) => ({
+      ...prev,
+      schedules: prev.schedules.map((s, idx) =>
+        idx === index ? { ...s, [field]: value } : s,
+      ),
+    }));
+  };
+
+  const handleAddEditSchedule = () => {
+    setEditForm((prev) => ({
+      ...prev,
+      schedules: [
+        ...prev.schedules,
+        { hari: "Senin", jam_mulai: "", jam_akhir: "", id_ruangan: "" },
+      ],
+    }));
+  };
+
+  const handleRemoveEditSchedule = (index: number) => {
+    setEditForm((prev) => {
+      if (prev.schedules.length <= 1) return prev;
+      return {
+        ...prev,
+        schedules: prev.schedules.filter((_, idx) => idx !== index),
+      };
+    });
+  };
+
+  const handleEditSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setEditError(null);
+
+    if (!editingMatkul?.id_kelas) {
+      setEditError("Kelas untuk mata kuliah ini tidak ditemukan.");
+      return;
+    }
+
+    const trimmedNamaMk = editForm.nama_mk.trim();
+    const trimmedKelas = editForm.nama_kelas.trim();
+    const trimmedNidn = editForm.nidn.trim();
+
+    if (!trimmedNamaMk || !trimmedKelas || !trimmedNidn) {
+      setEditError("Semua field wajib diisi.");
+      return;
+    }
+
+    const scheduleError = validateScheduleList(editForm.schedules);
+    if (scheduleError) {
+      setEditError(scheduleError);
+      return;
+    }
+
+    const parsedSchedules: Array<{
+      hari: HariType;
+      jam_mulai: string;
+      jam_akhir: string;
+      id_ruangan: number;
+    }> = [];
+
+    for (const s of editForm.schedules) {
+      const roomId = Number(s.id_ruangan);
+      if (!s.id_ruangan.trim()) {
+        setEditError("Semua field jadwal wajib diisi.");
+        return;
+      }
+      if (!Number.isInteger(roomId) || roomId <= 0) {
+        setEditError("ID Ruangan harus berupa angka positif.");
+        return;
+      }
+      parsedSchedules.push({
+        hari: s.hari,
+        jam_mulai: s.jam_mulai.trim(),
+        jam_akhir: s.jam_akhir.trim(),
+        id_ruangan: roomId,
+      });
+    }
+
+    try {
+      setIsEditSubmitting(true);
+      await updateMataKuliah({
+        kode_mk: editingMatkul.kode_mk,
+        id_kelas: editingMatkul.id_kelas,
+        nama_mk: trimmedNamaMk,
+        nama_kelas: trimmedKelas,
+        nidn: trimmedNidn,
+        jadwalKuliah: parsedSchedules,
+      });
+
+      setEditingMatkul(null);
+      await loadDataMataKuliah();
+    } catch (err: unknown) {
+      setEditError(
+        err instanceof Error ? err.message : "Tidak dapat memperbarui data.",
+      );
+    } finally {
+      setIsEditSubmitting(false);
+    }
+  };
+
+  const handleOpenDelete = (item: MataKuliahResponse) => {
+    setOpenPopoverKey(null);
+    setDeleteError(null);
+    setDeletingMatkul(item);
+  };
+
+  const closeDeleteDialog = () => {
+    if (isDeleting) return;
+    setDeleteError(null);
+    setDeletingMatkul(null);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deletingMatkul) return;
+
+    try {
+      setIsDeleting(true);
+      setDeleteError(null);
+      await deleteMataKuliah(deletingMatkul.kode_mk);
+      setDeletingMatkul(null);
+      await loadDataMataKuliah();
+    } catch (err: unknown) {
+      setDeleteError(
+        err instanceof Error ? err.message : "Gagal menghapus mata kuliah.",
+      );
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -285,7 +566,7 @@ export default function ManajemenMataKuliah() {
               </Button>
             }
           />
-          <DialogContent>
+          <DialogContent className="max-h-[85vh] overflow-y-auto">
             <form onSubmit={handleSubmit}>
               <DialogHeader>
                 <DialogTitle>Tambah Mata Kuliah</DialogTitle>
@@ -409,67 +690,123 @@ export default function ManajemenMataKuliah() {
                       </Field>
                     </div>
 
-                    <div className="grid grid-cols-3 gap-3">
-                      <Field>
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between">
                         <Label className="text-[#334155] text-xs font-bold">
-                          HARI<span className="text-[#EF4444]">*</span>
+                          JADWAL KULIAH<span className="text-[#EF4444]">*</span>
                         </Label>
-                        <Select
-                          value={formData.hari}
-                          onValueChange={(value) => {
-                            if (value) {
-                              setFormData((prev) => ({
-                                ...prev,
-                                hari: value as HariType,
-                              }));
-                            }
-                          }}
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={handleAddSchedule}
                           disabled={isSubmitting}
+                          className="h-7 px-2.5 text-xs text-[#4D77D7] border-[#CBD5E1]"
                         >
-                          <SelectTrigger className="w-full h-9">
-                            <SelectValue placeholder="Pilih Hari">
-                              {formData.hari}
-                            </SelectValue>
-                          </SelectTrigger>
-                          <SelectContent>
-                            {HARI_OPTIONS.map((hari) => (
-                              <SelectItem key={hari} value={hari}>
-                                {hari}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </Field>
-                      <Field>
-                        <Label className="text-[#334155] text-xs font-bold">
-                          JAM MULAI<span className="text-[#EF4444]">*</span>
-                        </Label>
-                        <Input
-                          id="jam_mulai"
-                          name="jam_mulai"
-                          type="time"
-                          value={formData.jam_mulai}
-                          onChange={handleChange}
-                          className="h-9"
-                          required
-                          disabled={isSubmitting}
-                        />
-                      </Field>
-                      <Field>
-                        <Label className="text-[#334155] text-xs font-bold">
-                          JAM AKHIR<span className="text-[#EF4444]">*</span>
-                        </Label>
-                        <Input
-                          id="jam_akhir"
-                          name="jam_akhir"
-                          type="time"
-                          value={formData.jam_akhir}
-                          onChange={handleChange}
-                          className="h-9"
-                          required
-                          disabled={isSubmitting}
-                        />
-                      </Field>
+                          <PlusIcon size={14} />
+                          Tambah Jadwal
+                        </Button>
+                      </div>
+
+                      <div className="space-y-2.5">
+                        {formData.jadwalKuliah.map((jadwal, idx) => (
+                          <div
+                            key={idx}
+                            className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC]/60 p-3 space-y-2"
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="text-[11px] font-semibold text-[#64748B]">
+                                Sesi {idx + 1}
+                              </span>
+                              {formData.jadwalKuliah.length > 1 && (
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  onClick={() => handleRemoveSchedule(idx)}
+                                  disabled={isSubmitting}
+                                  className="h-6 px-2 text-xs text-[#EF4444] hover:text-[#DC2626] hover:bg-[#FEF2F2]"
+                                >
+                                  <Trash2 size={13} />
+                                  Hapus
+                                </Button>
+                              )}
+                            </div>
+
+                            <div className="grid grid-cols-3 gap-3">
+                              <Field>
+                                <Label className="text-[#334155] text-xs font-bold">
+                                  HARI<span className="text-[#EF4444]">*</span>
+                                </Label>
+                                <Select
+                                  value={jadwal.hari}
+                                  onValueChange={(value) => {
+                                    if (value) {
+                                      handleScheduleChange(
+                                        idx,
+                                        "hari",
+                                        value as HariType,
+                                      );
+                                    }
+                                  }}
+                                  disabled={isSubmitting}
+                                >
+                                  <SelectTrigger className="w-full h-9 bg-white">
+                                    <SelectValue placeholder="Pilih Hari">
+                                      {jadwal.hari}
+                                    </SelectValue>
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {HARI_OPTIONS.map((hari) => (
+                                      <SelectItem key={hari} value={hari}>
+                                        {hari}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </Field>
+                              <Field>
+                                <Label className="text-[#334155] text-xs font-bold">
+                                  JAM MULAI
+                                  <span className="text-[#EF4444]">*</span>
+                                </Label>
+                                <Input
+                                  type="time"
+                                  value={jadwal.jam_mulai}
+                                  onChange={(e) =>
+                                    handleScheduleChange(
+                                      idx,
+                                      "jam_mulai",
+                                      e.target.value,
+                                    )
+                                  }
+                                  className="h-9 bg-white"
+                                  required
+                                  disabled={isSubmitting}
+                                />
+                              </Field>
+                              <Field>
+                                <Label className="text-[#334155] text-xs font-bold">
+                                  JAM AKHIR
+                                  <span className="text-[#EF4444]">*</span>
+                                </Label>
+                                <Input
+                                  type="time"
+                                  value={jadwal.jam_akhir}
+                                  onChange={(e) =>
+                                    handleScheduleChange(
+                                      idx,
+                                      "jam_akhir",
+                                      e.target.value,
+                                    )
+                                  }
+                                  className="h-9 bg-white"
+                                  required
+                                  disabled={isSubmitting}
+                                />
+                              </Field>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   </FieldGroup>
                 </TabsContent>
@@ -667,6 +1004,9 @@ export default function ManajemenMataKuliah() {
                                 >
                                   {jadwal.hari}, {jadwal.jam_mulai} -{" "}
                                   {jadwal.jam_akhir}
+                                  {jadwal.nama_ruangan
+                                    ? ` • ${jadwal.nama_ruangan}`
+                                    : ""}
                                 </span>
                               ))}
                             </div>
@@ -676,12 +1016,48 @@ export default function ManajemenMataKuliah() {
                         </TableCell>
                         <TableCell className="py-5 px-6 text-center">
                           <div className="flex justify-center">
-                            <button
-                              type="button"
-                              className="text-[#94A3B8] hover:text-[#4D77D7] transition-colors cursor-pointer"
+                            <Popover
+                              open={openPopoverKey === item.id}
+                              onOpenChange={(isOpen) =>
+                                setOpenPopoverKey(isOpen ? item.id : null)
+                              }
                             >
-                              <SquarePen size={18} />
-                            </button>
+                              <PopoverTrigger
+                                render={
+                                  <button
+                                    type="button"
+                                    aria-label={`Aksi untuk ${item.nama_mk}`}
+                                    className="text-[#94A3B8] hover:text-[#4D77D7] transition-colors cursor-pointer"
+                                  >
+                                    <SquarePen size={18} />
+                                  </button>
+                                }
+                              />
+                              <PopoverContent
+                                align="end"
+                                className="w-40 p-1.5 gap-1"
+                              >
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  disabled={!item.id_kelas}
+                                  onClick={() => handleOpenEdit(item)}
+                                  className="w-full justify-start gap-2.5 px-2.5 py-2 h-9 text-xs font-semibold text-[#334155] hover:bg-slate-100 hover:text-[#4D77D7]"
+                                >
+                                  <Pencil size={14} />
+                                  Edit
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  onClick={() => handleOpenDelete(item)}
+                                  className="w-full justify-start gap-2.5 px-2.5 py-2 h-9 text-xs font-semibold text-[#EF4444] hover:bg-[#FEF2F2] hover:text-[#DC2626]"
+                                >
+                                  <Trash2 size={14} />
+                                  Delete
+                                </Button>
+                              </PopoverContent>
+                            </Popover>
                           </div>
                         </TableCell>
                       </TableRow>
@@ -693,6 +1069,320 @@ export default function ManajemenMataKuliah() {
           </Card.Content>
         </Card>
       </section>
+
+      <Dialog
+        open={Boolean(editingMatkul)}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) closeEditDialog();
+        }}
+      >
+        <DialogContent className="max-h-[85vh] overflow-y-auto">
+          <form onSubmit={handleEditSubmit}>
+            <DialogHeader>
+              <DialogTitle>Edit Mata Kuliah</DialogTitle>
+              <DialogDescription>
+                Perbarui informasi mata kuliah, dosen pengampu, dan jadwal
+                perkuliahan.
+              </DialogDescription>
+            </DialogHeader>
+
+            <FieldGroup className="mt-4">
+              <div className="grid grid-cols-2 gap-3">
+                <Field>
+                  <Label className="text-[#334155] text-xs font-bold">
+                    KODE MATA KULIAH
+                  </Label>
+                  <Input
+                    value={editingMatkul?.kode_mk || ""}
+                    className="h-9 bg-slate-50"
+                    disabled
+                  />
+                </Field>
+                <Field>
+                  <Label
+                    htmlFor="edit_nama_kelas"
+                    className="text-[#334155] text-xs font-bold"
+                  >
+                    KELAS<span className="text-[#EF4444]">*</span>
+                  </Label>
+                  <Input
+                    id="edit_nama_kelas"
+                    value={editForm.nama_kelas}
+                    onChange={(e) =>
+                      setEditForm((prev) => ({
+                        ...prev,
+                        nama_kelas: e.target.value,
+                      }))
+                    }
+                    placeholder="Contoh: A"
+                    className="h-9"
+                    required
+                    disabled={isEditSubmitting}
+                  />
+                </Field>
+              </div>
+
+              <Field>
+                <Label
+                  htmlFor="edit_nama_mk"
+                  className="text-[#334155] text-xs font-bold"
+                >
+                  NAMA MATA KULIAH<span className="text-[#EF4444]">*</span>
+                </Label>
+                <Input
+                  id="edit_nama_mk"
+                  value={editForm.nama_mk}
+                  onChange={(e) =>
+                    setEditForm((prev) => ({
+                      ...prev,
+                      nama_mk: e.target.value,
+                    }))
+                  }
+                  placeholder="Contoh: Rekayasa Perangkat Lunak"
+                  className="h-9"
+                  required
+                  disabled={isEditSubmitting}
+                />
+              </Field>
+
+              <Field>
+                <Label
+                  htmlFor="edit_mk_nidn"
+                  className="text-[#334155] text-xs font-bold"
+                >
+                  NIDN DOSEN<span className="text-[#EF4444]">*</span>
+                </Label>
+                <Input
+                  id="edit_mk_nidn"
+                  value={editForm.nidn}
+                  onChange={(e) =>
+                    setEditForm((prev) => ({ ...prev, nidn: e.target.value }))
+                  }
+                  placeholder="Contoh: 2000618001"
+                  className="h-9"
+                  required
+                  disabled={isEditSubmitting}
+                />
+              </Field>
+
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <Label className="text-[#334155] text-xs font-bold">
+                    JADWAL KULIAH<span className="text-[#EF4444]">*</span>
+                  </Label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleAddEditSchedule}
+                    disabled={isEditSubmitting}
+                    className="h-7 px-2.5 text-xs text-[#4D77D7] border-[#CBD5E1]"
+                  >
+                    <PlusIcon size={14} />
+                    Tambah Jadwal
+                  </Button>
+                </div>
+
+                <div className="space-y-2.5">
+                  {editForm.schedules.map((jadwal, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC]/60 p-3 space-y-2"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-semibold text-[#64748B]">
+                          Sesi {idx + 1}
+                        </span>
+                        {editForm.schedules.length > 1 && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            onClick={() => handleRemoveEditSchedule(idx)}
+                            disabled={isEditSubmitting}
+                            className="h-6 px-2 text-xs text-[#EF4444] hover:text-[#DC2626] hover:bg-[#FEF2F2]"
+                          >
+                            <Trash2 size={13} />
+                            Hapus
+                          </Button>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3">
+                        <Field>
+                          <Label className="text-[#334155] text-xs font-bold">
+                            ID RUANGAN<span className="text-[#EF4444]">*</span>
+                          </Label>
+                          <Input
+                            type="number"
+                            min={1}
+                            value={jadwal.id_ruangan}
+                            onChange={(e) =>
+                              handleEditScheduleChange(
+                                idx,
+                                "id_ruangan",
+                                e.target.value,
+                              )
+                            }
+                            placeholder="Contoh: 1"
+                            className="h-9 bg-white"
+                            required
+                            disabled={isEditSubmitting}
+                          />
+                        </Field>
+                        <Field>
+                          <Label className="text-[#334155] text-xs font-bold">
+                            HARI<span className="text-[#EF4444]">*</span>
+                          </Label>
+                          <Select
+                            value={jadwal.hari}
+                            onValueChange={(value) => {
+                              if (value) {
+                                handleEditScheduleChange(idx, "hari", value);
+                              }
+                            }}
+                            disabled={isEditSubmitting}
+                          >
+                            <SelectTrigger className="w-full h-9 bg-white">
+                              <SelectValue placeholder="Pilih Hari">
+                                {jadwal.hari}
+                              </SelectValue>
+                            </SelectTrigger>
+                            <SelectContent>
+                              {HARI_OPTIONS.map((hari) => (
+                                <SelectItem key={hari} value={hari}>
+                                  {hari}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </Field>
+                        <Field>
+                          <Label className="text-[#334155] text-xs font-bold">
+                            JAM MULAI<span className="text-[#EF4444]">*</span>
+                          </Label>
+                          <Input
+                            type="time"
+                            value={jadwal.jam_mulai}
+                            onChange={(e) =>
+                              handleEditScheduleChange(
+                                idx,
+                                "jam_mulai",
+                                e.target.value,
+                              )
+                            }
+                            className="h-9 bg-white"
+                            required
+                            disabled={isEditSubmitting}
+                          />
+                        </Field>
+                        <Field>
+                          <Label className="text-[#334155] text-xs font-bold">
+                            JAM AKHIR<span className="text-[#EF4444]">*</span>
+                          </Label>
+                          <Input
+                            type="time"
+                            value={jadwal.jam_akhir}
+                            onChange={(e) =>
+                              handleEditScheduleChange(
+                                idx,
+                                "jam_akhir",
+                                e.target.value,
+                              )
+                            }
+                            className="h-9 bg-white"
+                            required
+                            disabled={isEditSubmitting}
+                          />
+                        </Field>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </FieldGroup>
+
+            {editError && (
+              <p className="mt-3 text-xs font-medium text-[#EF4444]">
+                {editError}
+              </p>
+            )}
+
+            <DialogFooter className="mt-3.5">
+              <DialogClose
+                render={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="text-[#475569]"
+                    disabled={isEditSubmitting}
+                  >
+                    Cancel
+                  </Button>
+                }
+              />
+              <Button
+                type="submit"
+                variant="primary"
+                className="flex items-center gap-1.5"
+                disabled={isEditSubmitting}
+              >
+                <CheckIcon size={16} className="translate-y-0.5" />
+                {isEditSubmitting ? "Menyimpan..." : "Simpan Data"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog
+        open={Boolean(deletingMatkul)}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) closeDeleteDialog();
+        }}
+      >
+        <AlertDialogContent className="sm:max-w-md p-6">
+          {deletingMatkul && (
+            <>
+              <AlertDialogHeader>
+                <AlertDialogMedia className="bg-[#FEF2F2] text-[#EF4444]">
+                  <Trash2 />
+                </AlertDialogMedia>
+                <AlertDialogTitle>Hapus Mata Kuliah?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Apakah Anda yakin ingin menghapus mata kuliah{" "}
+                  <span className="font-semibold text-[#1E293B]">
+                    {deletingMatkul.nama_mk}
+                  </span>{" "}
+                  ({deletingMatkul.kode_mk})? Tindakan ini tidak dapat
+                  dibatalkan.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+
+              {deleteError && (
+                <p className="text-xs font-medium text-[#EF4444]">
+                  {deleteError}
+                </p>
+              )}
+
+              <AlertDialogFooter className="-mx-6 -mb-6 mt-1 px-6 py-4">
+                <AlertDialogCancel
+                  disabled={isDeleting}
+                  onClick={closeDeleteDialog}
+                >
+                  Batal
+                </AlertDialogCancel>
+                <Button
+                  type="button"
+                  onClick={handleConfirmDelete}
+                  disabled={isDeleting}
+                  className="bg-[#EF4444] text-white hover:bg-[#DC2626]"
+                >
+                  {isDeleting ? "Menghapus..." : "Hapus"}
+                </Button>
+              </AlertDialogFooter>
+            </>
+          )}
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

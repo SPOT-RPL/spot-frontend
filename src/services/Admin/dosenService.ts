@@ -1,4 +1,5 @@
 import { apiFetch } from "@/lib/apiFetch";
+import { postImportFile } from "@/services/Admin/importFileHelper";
 import type {
   AddDosenPayload,
   AddDosenResponse,
@@ -67,18 +68,11 @@ export async function addDosen(
 }
 
 export async function importDosenFile(file: File): Promise<void> {
-  const formData = new FormData();
-  formData.append("file", file);
-
-  const response = await apiFetch("/api/admin/lecturer/import-file", {
-    method: "POST",
-    body: formData,
-  });
-
-  if (!response.ok) {
-    const data = await response.json().catch(() => null);
-    throw new Error(data?.message || data?.error || `HTTP ${response.status}`);
-  }
+  await postImportFile(
+    "/api/admin/lecturer/import-file",
+    file,
+    "lecturer-accounts.xlsx",
+  );
 }
 
 export async function fetchDosenDetail(

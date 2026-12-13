@@ -479,12 +479,6 @@ export default function ManajemenDosen() {
                       />
                     </Field>
                   </FieldGroup>
-
-                  {formError && (
-                    <p className="mt-3 text-xs font-medium text-[#EF4444]">
-                      {formError}
-                    </p>
-                  )}
                 </TabsContent>
 
                 <TabsContent value="import_file">
@@ -525,6 +519,12 @@ export default function ManajemenDosen() {
                   </div>
                 </TabsContent>
               </Tabs>
+
+              {formError && (
+                <p className="mt-3 text-xs font-medium text-[#EF4444]">
+                  {formError}
+                </p>
+              )}
 
               <DialogFooter className="mt-3.5">
                 <DialogClose
