@@ -44,7 +44,6 @@ import {
   Plus,
   Check,
   Users,
-  UserRoundPlus,
   CalendarDays,
   Clock3,
   MapPin,
@@ -490,7 +489,6 @@ export default function DetailTubes() {
         );
         setKelompokList(kelompokTerbaru);
       } catch {
-        // Tampilkan error dari operasi reset jika pemuatan ulang juga gagal.
       }
 
       window.alert(
