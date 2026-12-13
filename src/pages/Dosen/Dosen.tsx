@@ -149,11 +149,18 @@ export default function Dosen() {
     )
     .slice(0, 10);
 
+  const nomorKelompokByJadwalId = new Map(
+    presentasiTerjadwal.map((jadwal) => [jadwal.id, jadwal.group] as const),
+  );
+
   //fugnsi logic untuk memastikan jadwal yang muncul hanya jadwal minggu ini saja --> di DB udh di ambil per minggu aja btw jadi func ini bisa ilang/useless
   const jadwalMingguIni = (dashboard?.presentation ?? []).filter((jadwal) => {
     const tanggal = jadwal.date.slice(0, 10);
     return tanggal >= tanggalSenin && tanggal < tanggalSeninBerikutnya;
-  });
+  }).map((jadwal) => ({
+    ...jadwal,
+    group: nomorKelompokByJadwalId.get(jadwal.id) ?? jadwal.group,
+  }));
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-4 px-4 py-5 md:px-6 md:py-6">
@@ -207,7 +214,7 @@ export default function Dosen() {
             <Card.Header title="Jadwal Presentasi Minggu Ini" />
             <Card.Content className="pb-4">
               <div className="max-h-[420px] overflow-y-auto pr-2">
-                {isLoading ? (
+                {isLoading || isLoadingPresentasiTerjadwal ? (
                   <p className="p-3 text-sm text-gray-500">
                     Memuat jadwal presentasi...
                   </p>
