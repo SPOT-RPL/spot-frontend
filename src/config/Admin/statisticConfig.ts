@@ -20,14 +20,14 @@ export const CARD_ITEMS: CardItemConfig[] = [
     key: "jumlahPresentasi",
     title: "Total Presentasi",
     unit: "Sesi Dijadwalkan",
-    path: "/admin/presentasi",
+    path: "/admin/jadwal-presentasi",
     icon: Presentation,
   },
   {
     key: "jumlahTugasBesar",
     title: "Tugas Besar",
-    unit: "Proyek Dikumpulkan",
-    path: "/admin",
+    unit: "Tugas Besar Terdaftar",
+    path: "/admin/jadwal-presentasi",
     icon: FolderKanban,
   },
 ];

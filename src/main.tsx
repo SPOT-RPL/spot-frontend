@@ -1,8 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { createBrowserRouter, Outlet, RouterProvider } from "react-router";
+import { createBrowserRouter, Navigate, Outlet, RouterProvider } from "react-router";
 import "./index.css";
-import App from "./App.tsx";
 
 import MainLayout from "@/layouts/MainLayout.tsx";
 import LoginPage from "./pages/Login.tsx";
@@ -14,6 +13,8 @@ import AdminManajemenDosen from "@/pages/Admin/ManajemenDosen.tsx";
 import AdminManajemenMataKuliah from "@/pages/Admin/ManajemenMataKuliah.tsx";
 import AdminPengajuanPengawas from "@/pages/Admin/PengajuanPengawas.tsx";
 import AdminManajemenJadwalUjian from "@/pages/Admin/ManajemenJadwalUjian.tsx";
+import AdminAktivitas from "@/pages/Admin/Aktivitas.tsx";
+import AdminJadwalPresentasi from "@/pages/Admin/JadwalPresentasi.tsx";
 
 // DOSEN PAGES
 import DosenDashboard from "@/pages/Dosen/Dosen.tsx";
@@ -53,7 +54,7 @@ const router = createBrowserRouter([
         children: [
           {
             path: "/",
-            element: <App />,
+            element: <Navigate to="/login" replace />,
           },
           {
             path: "/login",
@@ -87,6 +88,18 @@ const router = createBrowserRouter([
                   {
                     path: "manajemen-jadwal-ujian",
                     element: <AdminManajemenJadwalUjian />,
+                  },
+                  {
+                    path: "aktivitas",
+                    element: <AdminAktivitas />,
+                  },
+                  {
+                    path: "jadwal-presentasi",
+                    element: <AdminJadwalPresentasi />,
+                  },
+                  {
+                    path: "presentasi",
+                    element: <Navigate to="/admin/jadwal-presentasi" replace />,
                   },
                 ],
               },
@@ -163,6 +176,10 @@ const router = createBrowserRouter([
             ],
           },
         ],
+      },
+      {
+        path: "*",
+        element: <Navigate to="/login" replace />,
       },
     ],
   },

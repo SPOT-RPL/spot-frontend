@@ -11,28 +11,28 @@ class AdminCardStat implements getCardConfig{
                     statistic:30,
                     unit:"Dosen Terdaftar",
                     icon: PiChalkboardLight,
-                    path:"/admin/ManajemenDosen"
+                    path:"/admin/manajemen-dosen"
                 },
                 {
                     title:"BANYAK MAHASISWA",
                     statistic:30,
                     unit:"Mahasiswa Terdaftar",
                     icon: PiStudent,
-                    path:"/admin/ManajemenMahasiswa"
+                    path:"/admin/manajemen-mahasiswa"
                 },
                 {
                     title:"PRESENTASI TERJADWAL",
                     statistic:20,
                     unit:"Mata Kuliah",
                     icon: PiPresentationLight,
-                    path:"/admin/MataKuliah"
+                    path:"/admin/manajemen-matakuliah"
                 },
                 {
                     title:"BANYAK TUGAS BESAR",
                     statistic:5,
                     unit:"Tugas Besar",
                     icon: BookText,
-                    path:"/admin/TugasBesar"
+                    path:"/admin/jadwal-presentasi"
                 }
 
             ]
@@ -66,7 +66,7 @@ class MahasiswaCardStat implements getCardConfig{
                     unit:"Presentasi",
                     statKey:"presentasiTerjadwal",
                     icon: BookText,
-                    path:`/mahasiswa/tugas-besar/`
+                    path:"/mahasiswa/tugas-besar"
                 },
                 {
                     title:"KELOMPOK TUGAS BESAR",
