@@ -19,7 +19,7 @@ const hours = [
 ];
 
 const startHour = 6;
-const rowHeight = 90;
+const rowHeight = 140;
 interface ConflictGroup {
   startTime: string;
   endTime: string;
@@ -260,7 +260,11 @@ export function KalenderTubes({
                         });
                       }
                     }}
-                    className="absolute left-1 right-1 z-10 flex flex-col justify-center gap-1 bg-white border-2 border-[#E5E7EB] rounded-xl p-3 hover:shadow-md transition overflow-hidden"
+                    className={`absolute left-1 right-1 z-10 flex flex-col justify-center gap-1 border-2 rounded-xl p-3 hover:shadow-md transition overflow-hidden ${
+                      schedule.category === "presentation"
+                        ? "bg-[#FFF3CD] border-[#E8C96A] cursor-pointer"
+                        : "bg-white border-[#E5E7EB]"
+                    }`}
                     style={{
                       top: `${top}px`,
                       height: `${height}px`,
@@ -316,7 +320,11 @@ export function KalenderTubes({
                               onPresentationClick(schedule);
                             }
                           }}
-                          className={`flex flex-col justify-center gap-1 bg-white border border-[#EADCA6] rounded-lg p-3 ${schedule.category === "presentation" ? "cursor-pointer" : ""}`}
+                          className={`flex flex-col justify-center gap-1 border rounded-lg p-3 ${
+                            schedule.category === "presentation"
+                              ? "bg-[#FFF3CD] border-[#E8C96A] cursor-pointer"
+                              : "bg-white border-[#EADCA6]"
+                          }`}
                         >
                           <h3 className="font-bold text-sm text-[#1F2937] leading-tight">
                             {schedule.title}

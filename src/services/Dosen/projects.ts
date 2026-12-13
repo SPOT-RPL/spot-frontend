@@ -220,19 +220,15 @@ export async function fetchJadwalKalenderKelompok(
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
 
-  const [scheduleResponse, groupsResponse] = await Promise.all([
+  const [scheduleResponse, projects] = await Promise.all([
     fetch(`/api/projects/groups/${groupId}/schedule`, {
       method: "GET",
       headers,
     }),
-    fetch(`/api/projects/${projectId}/groups`, {
-      method: "GET",
-      headers,
-    }),
+    fetchTugasBesarDosen(),
   ]);
 
   const scheduleData = await scheduleResponse.json();
-  const groupsData = await groupsResponse.json();
 
   if (!scheduleResponse.ok) {
     throw new Error(
@@ -242,13 +238,33 @@ export async function fetchJadwalKalenderKelompok(
     );
   }
 
-  if (!groupsResponse.ok) {
-    throw new Error(
-      groupsData.message ||
-        groupsData.error ||
-        "Gagal mengambil jadwal presentasi kelompok",
-    );
-  }
+  const projectsForSchedule = projects.some((project) => project.id === projectId)
+    ? projects
+    : [...projects, { id: projectId, title: `Tugas Besar ${projectId}` }];
+
+  const projectGroups = await Promise.all(
+    projectsForSchedule.map(async (project) => {
+      const response = await fetch(`/api/projects/${project.id}/groups`, {
+        method: "GET",
+        headers,
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message ||
+            data.error ||
+            `Gagal mengambil daftar kelompok ${project.title}`,
+        );
+      }
+
+      return {
+        project,
+        groups: data as ProjectGroupResponse[],
+      };
+    }),
+  );
 
   const memberSchedules = (scheduleData as GroupScheduleResponse[]).flatMap(
     (member) => [
@@ -278,25 +294,34 @@ export async function fetchJadwalKalenderKelompok(
     ],
   );
 
-  const selectedGroup = (groupsData as ProjectGroupResponse[]).find(
-    (group) => group.id_kelompok === groupId,
+  const presentationSchedules = projectGroups.flatMap(({ project, groups }) =>
+    [...groups]
+      .sort((a, b) => a.id_kelompok - b.id_kelompok)
+      .flatMap((group, index) => {
+        const schedule = group.jadwalPresentasi;
+
+        if (!schedule) return [];
+
+        const nomorKelompok = index + 1;
+
+        return [
+          {
+            title: `Presentasi Kelompok ${nomorKelompok} · ${project.title}`,
+            participant:
+              group.anggotaKelompok
+                .map((member) => member.mahasiswa.pengguna.nama_lengkap)
+                .join(", ") || `Kelompok ${nomorKelompok}`,
+            day: formatHari(schedule.tanggal),
+            startTime: schedule.jam_mulai,
+            endTime: schedule.jam_selesai,
+            location: schedule.ruangan.nama_ruangan,
+            date: schedule.tanggal.slice(0, 10),
+            category: "presentation" as const,
+            groupId: group.id_kelompok,
+          },
+        ];
+      }),
   );
-  const presentationSchedules = selectedGroup?.jadwalPresentasi
-    ? [
-        {
-          title: `Presentasi Kelompok ${groupId}`,
-          participant: selectedGroup.anggotaKelompok
-            .map((member) => member.mahasiswa.pengguna.nama_lengkap)
-            .join(", "),
-          day: formatHari(selectedGroup.jadwalPresentasi.tanggal),
-          startTime: selectedGroup.jadwalPresentasi.jam_mulai,
-          endTime: selectedGroup.jadwalPresentasi.jam_selesai,
-          location: selectedGroup.jadwalPresentasi.ruangan.nama_ruangan,
-          date: selectedGroup.jadwalPresentasi.tanggal.slice(0, 10),
-          category: "presentation" as const,
-        },
-      ]
-    : [];
 
   return [...memberSchedules, ...presentationSchedules];
 }
