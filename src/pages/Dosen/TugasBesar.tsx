@@ -146,6 +146,12 @@ export default function DosenKelolaTubes() {
         </Button>
       </header>
 
+      {deleteError && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {deleteError}
+        </div>
+      )}
+
       <section className="flex min-h-0 overflow-hidden">
         <Card className="w-full">
           <Card.Header className="flex justify-between items-center">

@@ -235,7 +235,7 @@ export default function TugasBesar(){
                                     <CardDescription className="flex items-center gap-2 font-medium text-[#757575] text-sm"><UserRound className="w-4 h-4"/>{data.lecturer}</CardDescription>
                                     <CardDescription className="text-xs font-regular">{data.deskripsi}</CardDescription>
                                 </CardContent>
-                                <CardFooter className="border-t border-[#F1F5F9]" text="Lihat Detail" to={`/Mahasiswa/tugas-besar/${data.id}`}/>
+                                <CardFooter className="border-t border-[#F1F5F9]" text="Lihat Detail" to={`/mahasiswa/tugas-besar/${data.id}`}/>
                             </Card>
                     )
                 })}

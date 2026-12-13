@@ -164,6 +164,11 @@ export default function MataKuliah() {
           ...previous,
           ...Object.fromEntries(savedCodes.map((code)=>[code, true])),
         }));
+        setSavedCourseCodes((previous) => {
+          const next = new Set(previous);
+          savedCodes.forEach((code) => next.add(code));
+          return next;
+        });
         setIsConfirmOpen(false);
       } catch (error) {
         setSaveError(
@@ -190,13 +195,13 @@ export default function MataKuliah() {
   const jumlahKlsA = mataKuliah.filter((item) =>
       item.classes.some(
           (kelas) =>
-              kelas.nama_kelas === selectedStatus,
+              kelas.nama_kelas === "A",
       ),
   ).length;
   const jumlahKlsB = mataKuliah.filter((item) =>
       item.classes.some(
           (kelas) =>
-              kelas.nama_kelas === selectedStatus,
+              kelas.nama_kelas === "B",
       ),
   ).length;
   // pagination

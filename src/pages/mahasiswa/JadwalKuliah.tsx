@@ -16,9 +16,9 @@ interface jadwalKuliahResponse{
             hari: string;
             jam_mulai:string;
             jam_akhir:string;
-            // ruangan:{
-            //     nama_ruangan:string;
-            // };
+            ruangan?:{
+                nama_ruangan:string;
+            };
         }[];
     }
 }
@@ -40,7 +40,7 @@ async function fetchJadwalKuliah(): Promise<CardJadwal[]> {
         day:jadwal.hari,
         startTime:formatTime(jadwal.jam_mulai),
         endTime:formatTime(jadwal.jam_akhir),
-        // room:jadwal.ruangan.nama_ruangan
+        location:jadwal.ruangan?.nama_ruangan,
     })))
 
 }

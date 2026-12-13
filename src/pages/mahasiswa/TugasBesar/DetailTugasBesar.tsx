@@ -500,7 +500,7 @@ export default function DetailTugasBesar() {
                 </div>
               </CardHeader>
               <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4 flex-1">
-                {paginatedGroups.map((data, index) => {
+                {paginatedGroups.map((data) => {
                   const anggotaDiKelompok=data.anggotaKelompok.some((anggota)=>anggota.mahasiswa.pengguna.nama_lengkap===user?.fullName)
                   const nomorKelompok=kelompokTerurut.findIndex((item)=>item.id_kelompok===data.id_kelompok)+1;
                   const emptySlot = Math.max(
