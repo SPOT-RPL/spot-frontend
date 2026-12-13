@@ -32,14 +32,14 @@ export const sidebarMenus: Record<Role, NavItem[]> = {
       icon: BookOpen,
     },
     {
+      label: "Manajemen Jadwal Ujian",
+      path: "/admin/manajemen-jadwal-ujian",
+      icon: CalendarClock,
+    },
+    {
       label: "Pengajuan Pengawas",
       path: "/admin/pengajuan-pengawas",
       icon: ClipboardCheck,
-    },
-    {
-      label: "Tugas Besar",
-      path: "/admin/manajemen-tubes",
-      icon: BookOpenText,
     },
   ],
   student: [

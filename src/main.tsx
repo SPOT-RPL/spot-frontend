@@ -13,7 +13,7 @@ import AdminManajemenMahasiswa from "@/pages/Admin/ManajemenMahasiswa.tsx";
 import AdminManajemenDosen from "@/pages/Admin/ManajemenDosen.tsx";
 import AdminManajemenMataKuliah from "@/pages/Admin/ManajemenMataKuliah.tsx";
 import AdminPengajuanPengawas from "@/pages/Admin/PengajuanPengawas.tsx";
-import AdminManajamenTubes from "@/pages/Admin/ManajemenTubes.tsx";
+import AdminManajemenJadwalUjian from "@/pages/Admin/ManajemenJadwalUjian.tsx";
 
 // DOSEN PAGES
 import DosenDashboard from "@/pages/Dosen/Dosen.tsx";
@@ -84,7 +84,10 @@ const router = createBrowserRouter([
                     path: "pengajuan-pengawas",
                     element: <AdminPengajuanPengawas />,
                   },
-                  { path: "manajemen-tubes", element: <AdminManajamenTubes /> },
+                  {
+                    path: "manajemen-jadwal-ujian",
+                    element: <AdminManajemenJadwalUjian />,
+                  },
                 ],
               },
             ],

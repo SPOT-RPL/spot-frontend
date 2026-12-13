@@ -27,7 +27,7 @@ export const CARD_ITEMS: CardItemConfig[] = [
     key: "jumlahTugasBesar",
     title: "Tugas Besar",
     unit: "Proyek Dikumpulkan",
-    path: "/admin/manajemen-tubes",
+    path: "/admin",
     icon: FolderKanban,
   },
 ];
