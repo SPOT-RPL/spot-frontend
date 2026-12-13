@@ -12,6 +12,7 @@ import AdminDashboard from "@/pages/Admin/Dashboard.tsx";
 import AdminManajemenMahasiswa from "@/pages/Admin/ManajemenMahasiswa.tsx";
 import AdminManajemenDosen from "@/pages/Admin/ManajemenDosen.tsx";
 import AdminManajemenMataKuliah from "@/pages/Admin/ManajemenMataKuliah.tsx";
+import AdminPengajuanPengawas from "@/pages/Admin/PengajuanPengawas.tsx";
 import AdminManajamenTubes from "@/pages/Admin/ManajemenTubes.tsx";
 
 // DOSEN PAGES
@@ -79,6 +80,10 @@ const router = createBrowserRouter([
                     path: "manajemen-matakuliah",
                     element: <AdminManajemenMataKuliah />,
                   },
+                  {
+                    path: "pengajuan-pengawas",
+                    element: <AdminPengajuanPengawas />,
+                  },
                   { path: "manajemen-tubes", element: <AdminManajamenTubes /> },
                 ],
               },
@@ -88,7 +93,7 @@ const router = createBrowserRouter([
             element: <ProtectedRoute allowedRoles={["student"]} />,
             children: [
               {
-                path: "/Mahasiswa",
+                path: "/mahasiswa",
                 children: [
                   { index: true, element: <MahasiswaDashboard /> },
                   { path: "mata-kuliah", element: <MahasiswaMataKuliah /> },

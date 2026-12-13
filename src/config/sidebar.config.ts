@@ -5,6 +5,7 @@ import {
   BookOpenText,
   CalendarClock,
   CalendarRange,
+  ClipboardCheck,
   GraduationCap,
   LayoutDashboard,
   Users,
@@ -29,6 +30,11 @@ export const sidebarMenus: Record<Role, NavItem[]> = {
       label: "Manajemen Mata Kuliah",
       path: "/admin/manajemen-matakuliah",
       icon: BookOpen,
+    },
+    {
+      label: "Pengajuan Pengawas",
+      path: "/admin/pengajuan-pengawas",
+      icon: ClipboardCheck,
     },
     {
       label: "Tugas Besar",
