@@ -5,6 +5,7 @@ import type {
   DosenPengawasPenggantiOption,
   GantiDosenPengawasResponse,
   LecturerPresentationScheduleResponse,
+  ProjectGroupResponse,
   PresentasiTerjadwalDosen,
 } from "@/types/Dosen/dosen";
 
@@ -13,6 +14,7 @@ import type {
   SubmitPengajuanGantiPengawas,
   JadwalUjianResponse,
 } from "@/types/Dosen/jadwalMengajar";
+import { fetchTugasBesarDosen } from "@/services/Dosen/projects";
 
 export async function fetchDashboardDosen() {
   const token = getCookie("accessToken");
@@ -57,14 +59,18 @@ export async function fetchDashboardDosen() {
 
 export async function fetchPresentasiTerjadwalDosen(): Promise<PresentasiTerjadwalDosen[]> {
   const token = getCookie("accessToken");
+  const headers = {
+    "Content-Type": "application/json",
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
 
-  const response = await fetch("/api/lecturer/presentation-schedule", {
-    method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-  });
+  const [response, projects] = await Promise.all([
+    fetch("/api/lecturer/presentation-schedule", {
+      method: "GET",
+      headers,
+    }),
+    fetchTugasBesarDosen(),
+  ]);
 
   const data = await response.json();
   if (!response.ok) {
@@ -73,6 +79,35 @@ export async function fetchPresentasiTerjadwalDosen(): Promise<PresentasiTerjadw
     );
   }
 
+  const groupsByProject = await Promise.all(
+    projects.map(async (project) => {
+      const groupsResponse = await fetch(
+        `/api/projects/${project.id}/groups`,
+        { method: "GET", headers },
+      );
+      const groupsData = await groupsResponse.json();
+
+      if (!groupsResponse.ok) {
+        throw new Error(
+          groupsData.message ||
+            groupsData.error ||
+            `Gagal mengambil kelompok untuk ${project.title}`,
+        );
+      }
+
+      return [...(groupsData as ProjectGroupResponse[])].sort(
+        (a, b) => a.id_kelompok - b.id_kelompok,
+      );
+    }),
+  );
+
+  const nomorKelompokById = new Map<number, number>();
+  groupsByProject.forEach((groups) => {
+    groups.forEach((group, index) => {
+      nomorKelompokById.set(group.id_kelompok, index + 1);
+    });
+  });
+
   return (data as LecturerPresentationScheduleResponse[])
     .map((jadwal) => ({
       id: jadwal.id_jadwal,
@@ -80,7 +115,7 @@ export async function fetchPresentasiTerjadwalDosen(): Promise<PresentasiTerjadw
       date: jadwal.tanggal,
       startTime: jadwal.jam_mulai,
       endTime: jadwal.jam_selesai,
-      group: `Kelompok ${jadwal.id_kelompok}`,
+      group: `Kelompok ${nomorKelompokById.get(jadwal.id_kelompok) ?? jadwal.id_kelompok}`,
       room: jadwal.ruangan.nama_ruangan,
     }))
     .sort((a, b) =>
