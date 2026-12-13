@@ -45,6 +45,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { isAccountActive } from "@/lib/utils";
+import { fetchDosen } from "@/services/Admin/dosenService";
 import {
   addMataKuliah,
   deleteMataKuliah,
@@ -52,6 +54,8 @@ import {
   importMataKuliahFile,
   updateMataKuliah,
 } from "@/services/Admin/mataKuliahService";
+import { fetchRooms, type RoomOption } from "@/services/Admin/roomService";
+import type { DosenResponse } from "@/types/Admin/dosen";
 import type {
   AddJadwalItem,
   AddMataKuliahPayload,
@@ -130,6 +134,8 @@ export default function ManajemenMataKuliah() {
   const [dataMataKuliah, setDataMataKuliah] = useState<MataKuliahResponse[]>(
     [],
   );
+  const [lecturers, setLecturers] = useState<DosenResponse[]>([]);
+  const [rooms, setRooms] = useState<RoomOption[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [open, setOpen] = useState(false);
@@ -176,8 +182,14 @@ export default function ManajemenMataKuliah() {
     try {
       setIsLoading(true);
       setError("");
-      const data = await fetchMataKuliah();
+      const [data, dosenList, roomList] = await Promise.all([
+        fetchMataKuliah(),
+        fetchDosen().catch(() => [] as DosenResponse[]),
+        fetchRooms().catch(() => [] as RoomOption[]),
+      ]);
       setDataMataKuliah(data);
+      setLecturers(dosenList);
+      setRooms(roomList);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Gagal memuat data");
     } finally {
@@ -188,10 +200,16 @@ export default function ManajemenMataKuliah() {
   useEffect(() => {
     let active = true;
 
-    fetchMataKuliah()
-      .then((data) => {
+    Promise.all([
+      fetchMataKuliah(),
+      fetchDosen().catch(() => [] as DosenResponse[]),
+      fetchRooms().catch(() => [] as RoomOption[]),
+    ])
+      .then(([data, dosenList, roomList]) => {
         if (!active) return;
         setDataMataKuliah(data);
+        setLecturers(dosenList);
+        setRooms(roomList);
         setError("");
       })
       .catch((err: unknown) => {
@@ -206,6 +224,95 @@ export default function ManajemenMataKuliah() {
       active = false;
     };
   }, []);
+
+  const lecturerNameByNidn = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const d of lecturers) {
+      const nidn = (d.nidn || "").trim();
+      if (nidn) map.set(nidn, d.nama_lengkap);
+    }
+    return map;
+  }, [lecturers]);
+
+  const activeLecturerOptions = useMemo(
+    () =>
+      lecturers
+        .filter((d) => (d.nidn || "").trim() && isAccountActive(d.status))
+        .map((d) => ({
+          nidn: (d.nidn || "").trim(),
+          nama_lengkap: d.nama_lengkap,
+        })),
+    [lecturers],
+  );
+
+  const roomNameById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const r of rooms) {
+      map.set(String(r.id_ruangan), r.nama_ruangan);
+    }
+    return map;
+  }, [rooms]);
+
+  const renderLecturerSelect = (
+    value: string,
+    onValueChange: (nextNidn: string) => void,
+    disabled: boolean,
+  ) => {
+    const labelName = lecturerNameByNidn.get(value) || "";
+    return (
+      <Select
+        value={value}
+        onValueChange={(nextValue) => {
+          if (nextValue) onValueChange(nextValue);
+        }}
+        disabled={disabled}
+      >
+        <SelectTrigger className="w-full h-9">
+          <SelectValue placeholder="Pilih Dosen Pengampu">
+            {value ? `${labelName || value} (${value})` : undefined}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          {activeLecturerOptions.map((d) => (
+            <SelectItem key={d.nidn} value={d.nidn}>
+              {d.nama_lengkap} ({d.nidn})
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    );
+  };
+
+  const renderRoomSelect = (
+    value: string,
+    onValueChange: (nextRoomId: string) => void,
+    disabled: boolean,
+    triggerClassName = "w-full h-9",
+  ) => {
+    const roomName = roomNameById.get(value) || "";
+    return (
+      <Select
+        value={value}
+        onValueChange={(nextValue) => {
+          if (nextValue) onValueChange(nextValue);
+        }}
+        disabled={disabled}
+      >
+        <SelectTrigger className={triggerClassName}>
+          <SelectValue placeholder="Pilih Ruangan">
+            {value ? roomName || `Ruangan #${value}` : undefined}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          {rooms.map((room) => (
+            <SelectItem key={room.id_ruangan} value={String(room.id_ruangan)}>
+              {room.nama_ruangan}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    );
+  };
 
   const filteredMataKuliah = useMemo(() => {
     const query = searchQuery.toLowerCase().trim();
@@ -658,35 +765,24 @@ export default function ManajemenMataKuliah() {
                     <div className="grid grid-cols-2 gap-3">
                       <Field>
                         <Label className="text-[#334155] text-xs font-bold">
-                          NIDN DOSEN<span className="text-[#EF4444]">*</span>
+                          DOSEN PENGAMPU<span className="text-[#EF4444]">*</span>
                         </Label>
-                        <Input
-                          id="nidn"
-                          name="nidn"
-                          value={formData.nidn}
-                          onChange={handleChange}
-                          placeholder="Contoh: 2000618001"
-                          className="h-9"
-                          required
-                          disabled={isSubmitting}
-                        />
+                        {renderLecturerSelect(
+                          formData.nidn,
+                          (nidn) => setFormData((prev) => ({ ...prev, nidn })),
+                          isSubmitting,
+                        )}
                       </Field>
                       <Field>
                         <Label className="text-[#334155] text-xs font-bold">
-                          ID RUANGAN<span className="text-[#EF4444]">*</span>
+                          RUANGAN<span className="text-[#EF4444]">*</span>
                         </Label>
-                        <Input
-                          id="id_ruangan"
-                          name="id_ruangan"
-                          type="number"
-                          min={1}
-                          value={formData.id_ruangan}
-                          onChange={handleChange}
-                          placeholder="Contoh: 1"
-                          className="h-9"
-                          required
-                          disabled={isSubmitting}
-                        />
+                        {renderRoomSelect(
+                          formData.id_ruangan,
+                          (id_ruangan) =>
+                            setFormData((prev) => ({ ...prev, id_ruangan })),
+                          isSubmitting,
+                        )}
                       </Field>
                     </div>
 
@@ -1146,23 +1242,14 @@ export default function ManajemenMataKuliah() {
               </Field>
 
               <Field>
-                <Label
-                  htmlFor="edit_mk_nidn"
-                  className="text-[#334155] text-xs font-bold"
-                >
-                  NIDN DOSEN<span className="text-[#EF4444]">*</span>
+                <Label className="text-[#334155] text-xs font-bold">
+                  DOSEN PENGAMPU<span className="text-[#EF4444]">*</span>
                 </Label>
-                <Input
-                  id="edit_mk_nidn"
-                  value={editForm.nidn}
-                  onChange={(e) =>
-                    setEditForm((prev) => ({ ...prev, nidn: e.target.value }))
-                  }
-                  placeholder="Contoh: 2000618001"
-                  className="h-9"
-                  required
-                  disabled={isEditSubmitting}
-                />
+                {renderLecturerSelect(
+                  editForm.nidn,
+                  (nidn) => setEditForm((prev) => ({ ...prev, nidn })),
+                  isEditSubmitting,
+                )}
               </Field>
 
               <div className="space-y-2.5">
@@ -1209,24 +1296,19 @@ export default function ManajemenMataKuliah() {
                       <div className="grid grid-cols-2 gap-3">
                         <Field>
                           <Label className="text-[#334155] text-xs font-bold">
-                            ID RUANGAN<span className="text-[#EF4444]">*</span>
+                            RUANGAN<span className="text-[#EF4444]">*</span>
                           </Label>
-                          <Input
-                            type="number"
-                            min={1}
-                            value={jadwal.id_ruangan}
-                            onChange={(e) =>
+                          {renderRoomSelect(
+                            jadwal.id_ruangan,
+                            (id_ruangan) =>
                               handleEditScheduleChange(
                                 idx,
                                 "id_ruangan",
-                                e.target.value,
-                              )
-                            }
-                            placeholder="Contoh: 1"
-                            className="h-9 bg-white"
-                            required
-                            disabled={isEditSubmitting}
-                          />
+                                id_ruangan,
+                              ),
+                            isEditSubmitting,
+                            "w-full h-9 bg-white",
+                          )}
                         </Field>
                         <Field>
                           <Label className="text-[#334155] text-xs font-bold">
