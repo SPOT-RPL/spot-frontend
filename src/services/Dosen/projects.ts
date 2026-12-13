@@ -385,3 +385,23 @@ export async function UpdateStatusTugasBesar(
     );
   }
 }
+
+  export async function deleteTugasBesarDosen(projectId: number): Promise<void>{
+    const token = getCookie("accessToken");
+
+    const response = await fetch(`/api/lecturer/${projectId}`, {
+    method: "DELETE",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.message || data.error || "Gagal menghapus tugas besar",
+    );
+  }
+  }

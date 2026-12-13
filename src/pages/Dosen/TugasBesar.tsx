@@ -40,7 +40,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-import { fetchTugasBesarDosen } from "@/services/Dosen/projects";
+import {
+  fetchTugasBesarDosen,
+  deleteTugasBesarDosen,
+} from "@/services/Dosen/projects";
 import type { TugasBesarDosenCard } from "@/types/Dosen/dosen";
 
 export default function DosenKelolaTubes() {
@@ -52,6 +55,10 @@ export default function DosenKelolaTubes() {
   const [dataTugasBesar, setDataTugasBesar] = useState<TugasBesarDosenCard[]>(
     [],
   );
+  const [deletingProjectId, setDeletingProjectId] = useState<number | null>(
+    null,
+  );
+  const [deleteError, setDeleteError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -99,6 +106,26 @@ export default function DosenKelolaTubes() {
     startIndex + itemsPerPage,
   );
 
+  //konfirmasi penghapusan tubes
+  async function handleDelete(tugas: TugasBesarDosenCard) {
+    if (!window.confirm(`Hapus tugas besar "${tugas.title}"?`)) return;
+
+    setDeletingProjectId(tugas.id);
+    setDeleteError("");
+
+    try {
+      await deleteTugasBesarDosen(tugas.id);
+      setDataTugasBesar((current) =>
+        current.filter((item) => item.id !== tugas.id),
+      );
+    } catch (error) {
+      setDeleteError(
+        error instanceof Error ? error.message : "Gagal menghapus tugas besar",
+      );
+    } finally {
+      setDeletingProjectId(null);
+    }
+  }
   return (
     <div className="px-8 py-12 w-full flex flex-col gap-6">
       <header className="flex items-center justify-between w-full">
@@ -274,9 +301,7 @@ export default function DosenKelolaTubes() {
                     {selectedStatus === "Selesai" ? (
                       <Check size={16} color="#2563EB" />
                     ) : (
-                      <div className="pr-1 text-gray-400">
-                        {jumlahSelesai}
-                      </div>
+                      <div className="pr-1 text-gray-400">{jumlahSelesai}</div>
                     )}
                   </Button>
                 </div>
@@ -294,72 +319,85 @@ export default function DosenKelolaTubes() {
                 <div className="py-12 text-center text-sm text-red-600">
                   {error}
                 </div>
-              ) : currentTugasBesar.map((tugas) => (
-                <div
-                  key={tugas.id}
-                  className="px-5 py-5 flex items-center justify-between gap-4 min-h-[125px]"
-                >
-                  <div className="flex flex-col flex-1 min-w-0 gap-3">
-                    <div className="grid w-full max-w-[560px] shrink-0 grid-cols-[minmax(0,1fr)_170px] items-center gap-3">
-                      <h2 className="truncate font-semibold text-base text-[#1E293B]">
-                        {tugas.title}
-                      </h2>
-
-                      <Badge
-                        className={`w-[170px] shrink-0 justify-center whitespace-nowrap border-0 ${
-                          tugas.status === "Selesai"
-                            ? "bg-green-100 text-green-700"
-                            : tugas.status === "Presentasi"
-                              ? "bg-purple-100 text-purple-700"
-                              : tugas.status === "Penjadwalan"
-                                ? "bg-blue-100 text-blue-700"
-                                : "bg-yellow-100 text-yellow-700"
-                        }`}
-                      >
-                        <span
-                          className={`w-1.5 h-1.5 shrink-0 rounded-full ${
-                            tugas.status === "Selesai"
-                              ? "bg-green-500"
-                              : tugas.status === "Presentasi"
-                                ? "bg-purple-500"
-                                : tugas.status === "Penjadwalan"
-                                  ? "bg-blue-500"
-                                  : "bg-yellow-500"
-                          }`}
-                        />
-                        {tugas.status}
-                      </Badge>
-                    </div>
-
-                    <p className="text-xs text-[#64748B]">{tugas.description}</p>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-3 text-xs text-[#64748B]">
-                      <div className="flex items-center gap-2">
-                        <CalendarDays size={16} className="shrink-0" />
-                        <span>Pendaftaran : {tugas.registration}</span>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <Users size={16} className="shrink-0" />
-                        <span>
-                          {tugas.groups} Kelompok / {tugas.students} Mahasiswa
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <Button
-                    variant="outline"
-                    type="button"
-                    onClick={() =>
-                      navigate(`/dosen/tugas-besar/details/${tugas.id}`)
-                    }
-                    className="shrink-0 h-9 px-5 text-xs rounded-xl"
+              ) : (
+                currentTugasBesar.map((tugas) => (
+                  <div
+                    key={tugas.id}
+                    className="px-5 py-5 flex items-center justify-between gap-4 min-h-[125px]"
                   >
-                    Kelola
-                  </Button>
-                </div>
-              ))}
+                    <div className="flex flex-col flex-1 min-w-0 gap-3">
+                      <div className="grid w-full max-w-[560px] shrink-0 grid-cols-[minmax(0,1fr)_170px] items-center gap-3">
+                        <h2 className="truncate font-semibold text-base text-[#1E293B]">
+                          {tugas.title}
+                        </h2>
+
+                        <Badge
+                          className={`w-[170px] shrink-0 justify-center whitespace-nowrap border-0 ${
+                            tugas.status === "Selesai"
+                              ? "bg-green-100 text-green-700"
+                              : tugas.status === "Presentasi"
+                                ? "bg-purple-100 text-purple-700"
+                                : tugas.status === "Penjadwalan"
+                                  ? "bg-blue-100 text-blue-700"
+                                  : "bg-yellow-100 text-yellow-700"
+                          }`}
+                        >
+                          <span
+                            className={`w-1.5 h-1.5 shrink-0 rounded-full ${
+                              tugas.status === "Selesai"
+                                ? "bg-green-500"
+                                : tugas.status === "Presentasi"
+                                  ? "bg-purple-500"
+                                  : tugas.status === "Penjadwalan"
+                                    ? "bg-blue-500"
+                                    : "bg-yellow-500"
+                            }`}
+                          />
+                          {tugas.status}
+                        </Badge>
+                      </div>
+
+                      <p className="text-xs text-[#64748B]">
+                        {tugas.description}
+                      </p>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-3 text-xs text-[#64748B]">
+                        <div className="flex items-center gap-2">
+                          <CalendarDays size={16} className="shrink-0" />
+                          <span>Pendaftaran : {tugas.registration}</span>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <Users size={16} className="shrink-0" />
+                          <span>
+                            {tugas.groups} Kelompok / {tugas.students} Mahasiswa
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    <Button
+                      variant="outline"
+                      type="button"
+                      onClick={() =>
+                        navigate(`/dosen/tugas-besar/details/${tugas.id}`)
+                      }
+                      className="shrink-0 h-9 px-5 text-xs rounded-xl"
+                    >
+                      Kelola
+                    </Button>
+
+                    <Button
+                      variant="outline"
+                      type="button"
+                      onClick={() => void handleDelete(tugas)}
+                      disabled={deletingProjectId !== null}
+                      className="shrink-0 h-9 px-5 text-xs rounded-xl bg-red-700 text-white hover:bg-red-750"
+                    >
+                      {deletingProjectId === tugas.id ? "Menghapus..." : "Hapus"}
+                    </Button>
+                  </div>
+                ))
+              )}
 
               {!isLoading && !error && filteredTugasBesar.length === 0 && (
                 <div className="py-12 text-center text-sm text-gray-400">
