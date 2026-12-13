@@ -110,38 +110,40 @@ export async function fetchKelompokTubes(projectId: number, kapasitas: number,):
     );
   }
 
-  return (data as ProjectGroupResponse[]).map((group, index) => {
-    const jadwal = group.jadwalPresentasi;
+  return [...(data as ProjectGroupResponse[])]
+    .sort((a, b) => a.id_kelompok - b.id_kelompok)
+    .map((group, index) => {
+      const jadwal = group.jadwalPresentasi;
 
-    return {
-      id: group.id_kelompok,
-      nama: `Kelompok ${index + 1}`,
-      status: group.statusKelompok === "Penuh" ? "Lengkap" : "Terbuka",
-      kapasitas,
-      anggota: group.anggotaKelompok.map((member) => {
-        const nama = member.mahasiswa.pengguna.nama_lengkap;
+      return {
+        id: group.id_kelompok,
+        nama: `Kelompok ${index + 1}`,
+        status: group.statusKelompok === "Penuh" ? "Lengkap" : "Terbuka",
+        kapasitas,
+        anggota: group.anggotaKelompok.map((member) => {
+          const nama = member.mahasiswa.pengguna.nama_lengkap;
 
-        return {
-          id: member.npm_mahasiswa,
-          nama,
-          initial: nama
-            .split(" ")
-            .slice(0, 2)
-            .map((kata) => kata[0])
-            .join("")
-            .toUpperCase(),
-        };
-      }),
-      jadwal: jadwal
-        ? {
-            tanggal: jadwal.tanggal.slice(0, 10),
-            jamMulai: jadwal.jam_mulai,
-            jamSelesai: jadwal.jam_selesai,
-            ruangan: jadwal.ruangan.nama_ruangan,
-          }
-        : null,
-    };
-  });
+          return {
+            id: member.npm_mahasiswa,
+            nama,
+            initial: nama
+              .split(" ")
+              .slice(0, 2)
+              .map((kata) => kata[0])
+              .join("")
+              .toUpperCase(),
+          };
+        }),
+        jadwal: jadwal
+          ? {
+              tanggal: jadwal.tanggal.slice(0, 10),
+              jamMulai: jadwal.jam_mulai,
+              jamSelesai: jadwal.jam_selesai,
+              ruangan: jadwal.ruangan.nama_ruangan,
+            }
+          : null,
+      };
+    });
 }
 
 export async function fetchProjectStudents(
