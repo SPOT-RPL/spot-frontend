@@ -21,12 +21,6 @@ import {
 } from "@/components/ui/pagination.tsx";
 export default function TugasBesar(){
     const statusStyle={
-        Terjadwal:{
-            label:"Terjadwal",
-            textStyle:"text-[#4D77D7]",
-            bgStyle:"bg-[#DCECF8]",
-            dotStyle:"text-[#4D77D7]",
-        },
         Pendaftaran:{
             label: "Pendaftaran",
             textStyle:"text-[#92400E]",
@@ -55,7 +49,7 @@ export default function TugasBesar(){
     interface TugasBesarResponse{
         id_tubes:number;
         deskripsi: string;
-        statusPendaftaran: TugasStatus;
+        status_tugas_besar: TugasStatus;
         kelas: {
             matakuliah: {
                 nama_mk: string;
@@ -85,7 +79,7 @@ export default function TugasBesar(){
             subject: item.kelas.matakuliah.nama_mk,
             deskripsi: item.deskripsi,
             lecturer: item.kelas.dosen.pengguna.nama_lengkap,
-            status: item.statusPendaftaran,
+            status: item.status_tugas_besar,
         }))
     }
     const [tugasBesar, setTugasBesar] = useState<tugasItem[]>([]);
