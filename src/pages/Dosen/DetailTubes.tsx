@@ -446,6 +446,59 @@ export default function DetailTubes() {
     setIsScheduleDialogOpen(false);
   };
 
+  const handleResetAnggotaKelompok = async () => {
+    const perluReset = kelompokList.some(
+      (group) => group.anggota.length > 0 || group.jadwal,
+    );
+
+    if (!perluReset) {
+      window.alert("Semua kelompok sudah kosong.");
+      return;
+    }
+
+    if (
+      !window.confirm(
+        "Reset akan menghapus semua anggota dan jadwal presentasi kelompok. Lanjutkan?",
+      )
+    ) {
+      return;
+    }
+
+    try {
+      for (const group of kelompokList) {
+        if (group.anggota.length > 0) {
+          await updateProjectGroupMembers(group.id, { npm: [] });
+        }
+
+        if (group.jadwal) {
+          await deleteJadwalPresentasiKelompok(group.id);
+        }
+      }
+
+      const kelompokTerbaru = await fetchKelompokTubes(
+        detailTubes.id,
+        draftSettings.maksimalAnggota,
+      );
+
+      setKelompokList(kelompokTerbaru);
+      window.alert("Anggota dan jadwal presentasi kelompok berhasil direset.");
+    } catch (error) {
+      try {
+        const kelompokTerbaru = await fetchKelompokTubes(
+          detailTubes.id,
+          draftSettings.maksimalAnggota,
+        );
+        setKelompokList(kelompokTerbaru);
+      } catch {
+        // Tampilkan error dari operasi reset jika pemuatan ulang juga gagal.
+      }
+
+      window.alert(
+        error instanceof Error ? error.message : "Gagal mereset kelompok.",
+      );
+    }
+  };
+
   const handleSaveSettings = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
 
@@ -1138,23 +1191,38 @@ export default function DetailTubes() {
               </div>
             </Card.Content>
 
-            <Card.Footer className="mt-auto flex items-center justify-end gap-2 border-t border-[#E2E8F0] px-5 py-4">
+            <Card.Footer className="mt-auto flex items-center justify-between gap-2 border-t border-[#E2E8F0] px-5 py-4">
               <Button
                 type="button"
                 variant="outline"
-                onClick={handleCancelSettings}
-                className="h-9 rounded-lg px-5 text-xs"
+                onClick={handleResetAnggotaKelompok}
+                disabled={
+                  !kelompokList.some(
+                    (group) => group.anggota.length > 0 || group.jadwal,
+                  )
+                }
+                className="h-9 rounded-lg border-red-200 px-5 text-xs text-red-600 hover:bg-red-50"
               >
-                Batal
+                Reset Anggota Kelompok
               </Button>
-              <Button
-                type="submit"
-                variant="primary"
-                className="h-9 rounded-lg px-5 text-xs"
-              >
-                <Check size={15} />
-                Simpan
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleCancelSettings}
+                  className="h-9 rounded-lg px-5 text-xs"
+                >
+                  Batal
+                </Button>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  className="h-9 rounded-lg px-5 text-xs"
+                >
+                  <Check size={15} />
+                  Simpan
+                </Button>
+              </div>
             </Card.Footer>
           </form>
         </Card>
