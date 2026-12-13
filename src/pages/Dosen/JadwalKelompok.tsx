@@ -76,10 +76,12 @@ export default function JadwalKelompok() {
   }, [projectId, groupId, scheduleRefresh]);
 
   async function cancelPresentationSchedule() {
-    if (!groupId) return;
+    const presentationGroupId = selectedPresentation?.groupId;
+    if (!presentationGroupId) return;
+
     setIsCancellingPresentation(true);
     try {
-      await deleteJadwalPresentasiKelompok(groupId);
+      await deleteJadwalPresentasiKelompok(presentationGroupId);
       setSelectedPresentation(null);
       setScheduleRefresh((current) => current + 1);
     } catch (error) {
@@ -377,7 +379,7 @@ export default function JadwalKelompok() {
                   <div className="flex items-center gap-3">
                     <TriangleAlert className="h-5 w-5 shrink-0 text-amber-700" />
                     <p className="text-sm font-semibold text-amber-900">
-                      Terdapat anggota kelompok yang bentrok
+                      Terdapat jadwal anggota kelompok yang bentrok/berdekatan
                     </p>
                   </div>
                   <div className="mt-3 flex flex-col gap-3">

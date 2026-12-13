@@ -110,38 +110,40 @@ export async function fetchKelompokTubes(projectId: number, kapasitas: number,):
     );
   }
 
-  return (data as ProjectGroupResponse[]).map((group, index) => {
-    const jadwal = group.jadwalPresentasi;
+  return [...(data as ProjectGroupResponse[])]
+    .sort((a, b) => a.id_kelompok - b.id_kelompok)
+    .map((group, index) => {
+      const jadwal = group.jadwalPresentasi;
 
-    return {
-      id: group.id_kelompok,
-      nama: `Kelompok ${index + 1}`,
-      status: group.statusKelompok === "Penuh" ? "Lengkap" : "Terbuka",
-      kapasitas,
-      anggota: group.anggotaKelompok.map((member) => {
-        const nama = member.mahasiswa.pengguna.nama_lengkap;
+      return {
+        id: group.id_kelompok,
+        nama: `Kelompok ${index + 1}`,
+        status: group.statusKelompok === "Penuh" ? "Lengkap" : "Terbuka",
+        kapasitas,
+        anggota: group.anggotaKelompok.map((member) => {
+          const nama = member.mahasiswa.pengguna.nama_lengkap;
 
-        return {
-          id: member.npm_mahasiswa,
-          nama,
-          initial: nama
-            .split(" ")
-            .slice(0, 2)
-            .map((kata) => kata[0])
-            .join("")
-            .toUpperCase(),
-        };
-      }),
-      jadwal: jadwal
-        ? {
-            tanggal: jadwal.tanggal.slice(0, 10),
-            jamMulai: jadwal.jam_mulai,
-            jamSelesai: jadwal.jam_selesai,
-            ruangan: jadwal.ruangan.nama_ruangan,
-          }
-        : null,
-    };
-  });
+          return {
+            id: member.npm_mahasiswa,
+            nama,
+            initial: nama
+              .split(" ")
+              .slice(0, 2)
+              .map((kata) => kata[0])
+              .join("")
+              .toUpperCase(),
+          };
+        }),
+        jadwal: jadwal
+          ? {
+              tanggal: jadwal.tanggal.slice(0, 10),
+              jamMulai: jadwal.jam_mulai,
+              jamSelesai: jadwal.jam_selesai,
+              ruangan: jadwal.ruangan.nama_ruangan,
+            }
+          : null,
+      };
+    });
 }
 
 export async function fetchProjectStudents(
@@ -218,19 +220,15 @@ export async function fetchJadwalKalenderKelompok(
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
 
-  const [scheduleResponse, groupsResponse] = await Promise.all([
+  const [scheduleResponse, projects] = await Promise.all([
     fetch(`/api/projects/groups/${groupId}/schedule`, {
       method: "GET",
       headers,
     }),
-    fetch(`/api/projects/${projectId}/groups`, {
-      method: "GET",
-      headers,
-    }),
+    fetchTugasBesarDosen(),
   ]);
 
   const scheduleData = await scheduleResponse.json();
-  const groupsData = await groupsResponse.json();
 
   if (!scheduleResponse.ok) {
     throw new Error(
@@ -240,13 +238,33 @@ export async function fetchJadwalKalenderKelompok(
     );
   }
 
-  if (!groupsResponse.ok) {
-    throw new Error(
-      groupsData.message ||
-        groupsData.error ||
-        "Gagal mengambil jadwal presentasi kelompok",
-    );
-  }
+  const projectsForSchedule = projects.some((project) => project.id === projectId)
+    ? projects
+    : [...projects, { id: projectId, title: `Tugas Besar ${projectId}` }];
+
+  const projectGroups = await Promise.all(
+    projectsForSchedule.map(async (project) => {
+      const response = await fetch(`/api/projects/${project.id}/groups`, {
+        method: "GET",
+        headers,
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message ||
+            data.error ||
+            `Gagal mengambil daftar kelompok ${project.title}`,
+        );
+      }
+
+      return {
+        project,
+        groups: data as ProjectGroupResponse[],
+      };
+    }),
+  );
 
   const memberSchedules = (scheduleData as GroupScheduleResponse[]).flatMap(
     (member) => [
@@ -276,25 +294,34 @@ export async function fetchJadwalKalenderKelompok(
     ],
   );
 
-  const selectedGroup = (groupsData as ProjectGroupResponse[]).find(
-    (group) => group.id_kelompok === groupId,
+  const presentationSchedules = projectGroups.flatMap(({ project, groups }) =>
+    [...groups]
+      .sort((a, b) => a.id_kelompok - b.id_kelompok)
+      .flatMap((group, index) => {
+        const schedule = group.jadwalPresentasi;
+
+        if (!schedule) return [];
+
+        const nomorKelompok = index + 1;
+
+        return [
+          {
+            title: `Presentasi Kelompok ${nomorKelompok} · ${project.title}`,
+            participant:
+              group.anggotaKelompok
+                .map((member) => member.mahasiswa.pengguna.nama_lengkap)
+                .join(", ") || `Kelompok ${nomorKelompok}`,
+            day: formatHari(schedule.tanggal),
+            startTime: schedule.jam_mulai,
+            endTime: schedule.jam_selesai,
+            location: schedule.ruangan.nama_ruangan,
+            date: schedule.tanggal.slice(0, 10),
+            category: "presentation" as const,
+            groupId: group.id_kelompok,
+          },
+        ];
+      }),
   );
-  const presentationSchedules = selectedGroup?.jadwalPresentasi
-    ? [
-        {
-          title: `Presentasi Kelompok ${groupId}`,
-          participant: selectedGroup.anggotaKelompok
-            .map((member) => member.mahasiswa.pengguna.nama_lengkap)
-            .join(", "),
-          day: formatHari(selectedGroup.jadwalPresentasi.tanggal),
-          startTime: selectedGroup.jadwalPresentasi.jam_mulai,
-          endTime: selectedGroup.jadwalPresentasi.jam_selesai,
-          location: selectedGroup.jadwalPresentasi.ruangan.nama_ruangan,
-          date: selectedGroup.jadwalPresentasi.tanggal.slice(0, 10),
-          category: "presentation" as const,
-        },
-      ]
-    : [];
 
   return [...memberSchedules, ...presentationSchedules];
 }
@@ -385,3 +412,23 @@ export async function UpdateStatusTugasBesar(
     );
   }
 }
+
+  export async function deleteTugasBesarDosen(projectId: number): Promise<void>{
+    const token = getCookie("accessToken");
+
+    const response = await fetch(`/api/lecturer/${projectId}`, {
+    method: "DELETE",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.message || data.error || "Gagal menghapus tugas besar",
+    );
+  }
+  }

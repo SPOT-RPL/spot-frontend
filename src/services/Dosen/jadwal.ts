@@ -4,6 +4,8 @@ import type {
   DashboardDosenResponse,
   DosenPengawasPenggantiOption,
   GantiDosenPengawasResponse,
+  LecturerPresentationScheduleResponse,
+  PresentasiTerjadwalDosen,
 } from "@/types/Dosen/dosen";
 
 import type {
@@ -51,6 +53,41 @@ export async function fetchDashboardDosen() {
       email: aktivitas.pengguna.email,
     })),
   };
+}
+
+export async function fetchPresentasiTerjadwalDosen(): Promise<PresentasiTerjadwalDosen[]> {
+  const token = getCookie("accessToken");
+
+  const response = await fetch("/api/lecturer/presentation-schedule", {
+    method: "GET",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  });
+
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(
+      data.message || data.error || "Gagal mengambil jadwal presentasi",
+    );
+  }
+
+  return (data as LecturerPresentationScheduleResponse[])
+    .map((jadwal) => ({
+      id: jadwal.id_jadwal,
+      title: jadwal.kelompok.tugasBesar.kelas.matakuliah.nama_mk,
+      date: jadwal.tanggal,
+      startTime: jadwal.jam_mulai,
+      endTime: jadwal.jam_selesai,
+      group: `Kelompok ${jadwal.id_kelompok}`,
+      room: jadwal.ruangan.nama_ruangan,
+    }))
+    .sort((a, b) =>
+      `${a.date.slice(0, 10)} ${a.startTime}`.localeCompare(
+        `${b.date.slice(0, 10)} ${b.startTime}`,
+      ),
+    );
 }
 
 export async function fetchJadwal(): Promise<CardJadwal[]> {

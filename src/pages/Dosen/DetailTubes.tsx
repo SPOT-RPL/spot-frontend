@@ -4,6 +4,7 @@ import {
   fetchDetailTubes,
   fetchKelompokTubes,
   fetchProjectStudents,
+  deleteJadwalPresentasiKelompok,
   updateProjectGroupMembers,
   UpdateStatusTugasBesar,
   UpdateTimelinePendaftaran,
@@ -135,15 +136,6 @@ const hitungDurasiMenit = (jamMulai: string, jamSelesai: string) => {
   const durasi = keMenit(jamSelesai) - keMenit(jamMulai);
   return durasi >= 0 ? durasi : durasi + 24 * 60;
 };
-
-const buatKelompokKosong = (id: number, kapasitas: number): Kelompok => ({
-  id,
-  nama: `Kelompok ${id}`,
-  status: "Terbuka",
-  anggota: [],
-  kapasitas,
-  jadwal: null,
-});
 
 export default function DetailTubes() {
   const navigate = useNavigate();
@@ -401,17 +393,23 @@ export default function DetailTubes() {
 
     setIsSavingGroup(true);
     try {
+      const isGroupEmpty = editingGroup.anggota.length === 0;
       const updatedGroup = {
         ...editingGroup,
         status:
           editingGroup.anggota.length >= editingGroup.kapasitas
             ? ("Lengkap" as const)
             : ("Terbuka" as const),
+        jadwal: isGroupEmpty ? null : editingGroup.jadwal,
       };
 
       await updateProjectGroupMembers(editingGroup.id, {
         npm: editingGroup.anggota.map((member) => member.id),
       });
+
+      if (isGroupEmpty && editingGroup.jadwal) {
+        await deleteJadwalPresentasiKelompok(editingGroup.id);
+      }
 
       setKelompokList((current) =>
         current.map((group) =>
@@ -477,7 +475,7 @@ export default function DetailTubes() {
       )
     ) {
       window.alert(
-        "Maksimal anggota tidak bisa dikurangi sebelum anggota kelompok disesuaikan.",
+        "Maksimal anggota tidak bisa dikurangi karena masih ada kelompok yang anggotanya melebihi batas baru. Kurangi anggota kelompok tersebut atau reset anggota kelompok terlebih dahulu",
       );
       return;
     }
@@ -510,6 +508,10 @@ export default function DetailTubes() {
           newStatus: draftStatusTugasBesar,
         });
       }
+      const kelompokTerbaru = await fetchKelompokTubes(
+        detailTubes.id,
+        draftSettings.maksimalAnggota,
+      );
 
       setDraftSettings(settingsToSave);
       setSavedSettings(settingsToSave);
@@ -528,28 +530,7 @@ export default function DetailTubes() {
           : current,
       );
       setCurrentPage(1);
-
-      setKelompokList((current) => {
-        const updated = current
-          .slice(0, draftSettings.jumlahKelompok)
-          .map((group) => ({
-            ...group,
-            kapasitas: draftSettings.maksimalAnggota,
-            anggota: group.anggota.slice(0, draftSettings.maksimalAnggota),
-          }));
-
-        let nextId =
-          updated.reduce((highest, group) => Math.max(highest, group.id), 0) +
-          1;
-
-        while (updated.length < draftSettings.jumlahKelompok) {
-          updated.push(
-            buatKelompokKosong(nextId, draftSettings.maksimalAnggota),
-          );
-          nextId += 1;
-        }
-        return updated;
-      });
+      setKelompokList(kelompokTerbaru);
       setIsSettingsSuccessOpen(true);
     } catch (error) {
       window.alert(
@@ -580,6 +561,7 @@ export default function DetailTubes() {
           : "Pendaftaran Dibuka",
     }));
   };
+
 
   return (
     <div className="flex min-h-screen w-full flex-col gap-4 bg-white px-8 py-6">
@@ -1252,10 +1234,12 @@ export default function DetailTubes() {
                   <Button
                     type="button"
                     variant="outline"
-                    disabled={hasUnsavedMemberChanges}
+                    disabled={hasUnsavedMemberChanges || editingGroup.anggota.length === 0}
                     title={
                       hasUnsavedMemberChanges
                         ? "Simpan perubahan anggota terlebih dahulu"
+                        : editingGroup.anggota.length ===0
+                          ? "Harus terdapat minimal 1 anggota untuk mengatur jadwal"
                         : undefined
                     }
                     onClick={() =>

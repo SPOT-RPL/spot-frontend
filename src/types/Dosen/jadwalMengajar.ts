@@ -33,12 +33,16 @@ export interface JadwalUjianResponse {
   matakuliah: {
     nama_mk: string;
     kelas: {
-      nama_kelas:string;
+      nama_kelas: string;
     }[];
-  }
-  ruangan:{
+  };
+  ruangan: {
     nama_ruangan: string;
   };
+  lecturerReport: {
+    id_report: number;
+    statusLaporan: string | null;
+  }[];
 }
 
 export interface SubmitPengajuanGantiPengawas {

@@ -7,4 +7,5 @@ export interface CardJadwal {
   location?: string;
   date?: string;
   category?: "course" | "exam" | "presentation";
+  groupId?: number;
 }
