@@ -1,4 +1,5 @@
 export type TicketStatus = "Pending" | "Approved" | "Declined";
+export type BackendReportStatus = "Approved" | "Decline";
 
 export interface PengajuanPengawasRawItem {
   id_report: number;
@@ -6,6 +7,7 @@ export interface PengajuanPengawasRawItem {
   id_jadwalUjian: number;
   nidnPengganti: string;
   deskripsi?: string;
+  statusLaporan?: BackendReportStatus | null;
   pelapor?: {
     nidn?: string;
     pengguna?: {

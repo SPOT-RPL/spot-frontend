@@ -20,7 +20,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Popover,
   PopoverContent,
@@ -30,13 +29,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   Table,
   TableBody,
   TableCell,
@@ -44,13 +36,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { cn, isAccountActive } from "@/lib/utils";
-import { fetchDosen } from "@/services/Admin/dosenService";
+import { cn } from "@/lib/utils";
 import {
-  approvePengajuanPengawas,
   fetchPengajuanPengawas,
+  updatePengajuanPengawasStatus,
 } from "@/services/Admin/pengajuanPengawasService";
-import type { DosenResponse } from "@/types/Admin/dosen";
 import type {
   PengajuanPengawasItem,
   TicketStatus,
@@ -71,21 +61,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 type TicketStatusFilter = "Semua Status" | TicketStatus;
 type SortField = "dosen" | "matakuliah" | "status";
-
-const DECLINED_STORAGE_KEY = "spot_declined_lecturer_reports";
-
-function loadDeclinedReportIds(): number[] {
-  try {
-    const raw = window.localStorage.getItem(DECLINED_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed)
-      ? parsed.filter((id): id is number => typeof id === "number")
-      : [];
-  } catch {
-    return [];
-  }
-}
 
 const STATUS_BADGE_MAP: Record<
   TicketStatus,
@@ -146,9 +121,7 @@ function formatTanggalUjian(tanggal: string) {
 }
 
 export default function PengajuanPengawas() {
-  const [rawTickets, setRawTickets] = useState<PengajuanPengawasItem[]>([]);
-  const [lecturers, setLecturers] = useState<DosenResponse[]>([]);
-  const [declinedIds, setDeclinedIds] = useState<number[]>(loadDeclinedReportIds);
+  const [tickets, setTickets] = useState<PengajuanPengawasItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -160,11 +133,9 @@ export default function PengajuanPengawas() {
 
   const [detailTicket, setDetailTicket] =
     useState<PengajuanPengawasItem | null>(null);
-  const [selectedReplacementNidn, setSelectedReplacementNidn] = useState("");
   const [confirmState, setConfirmState] = useState<{
     ticket: PengajuanPengawasItem;
     action: "Approved" | "Declined";
-    replacementNidn: string;
   } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -173,12 +144,8 @@ export default function PengajuanPengawas() {
     try {
       setIsLoading(true);
       setError("");
-      const [reports, dosenList] = await Promise.all([
-        fetchPengajuanPengawas(),
-        fetchDosen().catch(() => [] as DosenResponse[]),
-      ]);
-      setRawTickets(reports);
-      setLecturers(dosenList);
+      const reports = await fetchPengajuanPengawas();
+      setTickets(reports);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Gagal memuat data");
     } finally {
@@ -189,14 +156,10 @@ export default function PengajuanPengawas() {
   useEffect(() => {
     let active = true;
 
-    Promise.all([
-      fetchPengajuanPengawas(),
-      fetchDosen().catch(() => [] as DosenResponse[]),
-    ])
-      .then(([reports, dosenList]) => {
+    fetchPengajuanPengawas()
+      .then((reports) => {
         if (!active) return;
-        setRawTickets(reports);
-        setLecturers(dosenList);
+        setTickets(reports);
         setError("");
       })
       .catch((err: unknown) => {
@@ -211,45 +174,6 @@ export default function PengajuanPengawas() {
       active = false;
     };
   }, []);
-
-  const lecturerNameByNidn = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const dosen of lecturers) {
-      const nidn = (dosen.nidn || "").trim();
-      if (nidn) {
-        map.set(nidn, dosen.nama_lengkap);
-      }
-    }
-    return map;
-  }, [lecturers]);
-
-  const tickets = useMemo<PengajuanPengawasItem[]>(() => {
-    return rawTickets.map((item) => {
-      const status: TicketStatus =
-        item.status === "Approved"
-          ? "Approved"
-          : declinedIds.includes(item.id_report)
-            ? "Declined"
-            : "Pending";
-
-      const assignedNidn =
-        status === "Approved"
-          ? item.jadwalUjian.nidnDosenPengawas
-          : item.nidnPengganti;
-      const assignedName =
-        lecturerNameByNidn.get(assignedNidn) ||
-        (assignedNidn === item.nidnPengganti
-          ? item.pengganti.nama_lengkap
-          : "-");
-
-      return {
-        ...item,
-        status,
-        nidnPengganti: assignedNidn,
-        pengganti: { nama_lengkap: assignedName },
-      };
-    });
-  }, [rawTickets, declinedIds, lecturerNameByNidn]);
 
   const statusCounts = useMemo(
     () => ({
@@ -316,79 +240,29 @@ export default function PengajuanPengawas() {
     }
   };
 
-  const getReplacementOptions = (ticket: PengajuanPengawasItem) => {
-    const options = lecturers
-      .filter((d) => {
-        const nidn = (d.nidn || "").trim();
-        return nidn && nidn !== ticket.nidn && isAccountActive(d.status);
-      })
-      .map((d) => ({
-        nidn: (d.nidn || "").trim(),
-        nama_lengkap: d.nama_lengkap,
-      }));
-
-    if (
-      ticket.nidnPengganti &&
-      !options.some((opt) => opt.nidn === ticket.nidnPengganti)
-    ) {
-      options.unshift({
-        nidn: ticket.nidnPengganti,
-        nama_lengkap: ticket.pengganti.nama_lengkap,
-      });
-    }
-
-    return options;
-  };
-
   const handleOpenDetail = (item: PengajuanPengawasItem) => {
     setDetailTicket(item);
-    setSelectedReplacementNidn(item.nidnPengganti);
   };
 
   const handleOpenConfirm = (
     ticket: PengajuanPengawasItem,
     action: "Approved" | "Declined",
-    replacementNidn?: string,
   ) => {
     setActionError(null);
-    setConfirmState({
-      ticket,
-      action,
-      replacementNidn: replacementNidn || ticket.nidnPengganti,
-    });
+    setConfirmState({ ticket, action });
   };
 
   const handleConfirmAction = async () => {
     if (!confirmState) return;
-    const { ticket, action, replacementNidn } = confirmState;
-
-    if (action === "Declined") {
-      const nextDeclined = declinedIds.includes(ticket.id_report)
-        ? declinedIds
-        : [...declinedIds, ticket.id_report];
-      setDeclinedIds(nextDeclined);
-      try {
-        window.localStorage.setItem(
-          DECLINED_STORAGE_KEY,
-          JSON.stringify(nextDeclined),
-        );
-      } catch {
-        // ignore storage quota errors
-      }
-      setDetailTicket(null);
-      setConfirmState(null);
-      return;
-    }
-
-    if (!replacementNidn.trim()) {
-      setActionError("Pilih dosen pengganti terlebih dahulu.");
-      return;
-    }
+    const { ticket, action } = confirmState;
 
     try {
       setIsSubmitting(true);
       setActionError(null);
-      await approvePengajuanPengawas(ticket, replacementNidn);
+      await updatePengajuanPengawasStatus(
+        ticket.id_report,
+        action === "Approved" ? "Approved" : "Decline",
+      );
       setConfirmState(null);
       setDetailTicket(null);
       await loadData();
@@ -396,7 +270,7 @@ export default function PengajuanPengawas() {
       setActionError(
         err instanceof Error
           ? err.message
-          : "Tidak dapat menyetujui pengajuan pengawas.",
+          : "Tidak dapat memperbarui status pengajuan pengawas.",
       );
     } finally {
       setIsSubmitting(false);
@@ -429,13 +303,6 @@ export default function PengajuanPengawas() {
       icon: XCircle,
     },
   ];
-
-  const detailReplacementOptions = detailTicket
-    ? getReplacementOptions(detailTicket)
-    : [];
-  const confirmReplacementOptions = confirmState
-    ? getReplacementOptions(confirmState.ticket)
-    : [];
 
   return (
     <div className="px-8 py-12 w-full flex flex-col gap-6">
@@ -800,42 +667,16 @@ export default function PengajuanPengawas() {
                   </span>
                 </div>
 
-                <div className="rounded-xl border border-[#E2E8F0] bg-white p-3.5 flex flex-col gap-2">
-                  <Label className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+                <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 flex flex-col gap-1">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
                     Dosen Pengganti
-                  </Label>
-                  {detailTicket.status === "Pending" ? (
-                    <Select
-                      value={selectedReplacementNidn}
-                      onValueChange={(value) => {
-                        if (value) setSelectedReplacementNidn(value);
-                      }}
-                    >
-                      <SelectTrigger className="w-full h-9">
-                        <SelectValue placeholder="Pilih Dosen Pengganti">
-                          {detailReplacementOptions.find(
-                            (opt) => opt.nidn === selectedReplacementNidn,
-                          )?.nama_lengkap || detailTicket.pengganti.nama_lengkap}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {detailReplacementOptions.map((opt) => (
-                          <SelectItem key={opt.nidn} value={opt.nidn}>
-                            {opt.nama_lengkap} ({opt.nidn})
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  ) : (
-                    <div className="flex flex-col">
-                      <span className="font-semibold text-[#1E293B]">
-                        {detailTicket.pengganti.nama_lengkap}
-                      </span>
-                      <span className="text-xs text-[#64748B]">
-                        NIDN: {detailTicket.nidnPengganti}
-                      </span>
-                    </div>
-                  )}
+                  </span>
+                  <span className="font-semibold text-[#1E293B]">
+                    {detailTicket.pengganti.nama_lengkap}
+                  </span>
+                  <span className="text-xs text-[#64748B]">
+                    NIDN: {detailTicket.nidnPengganti || "-"}
+                  </span>
                 </div>
 
                 <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 flex flex-col gap-1">
@@ -872,11 +713,7 @@ export default function PengajuanPengawas() {
                       type="button"
                       variant="primary"
                       onClick={() =>
-                        handleOpenConfirm(
-                          detailTicket,
-                          "Approved",
-                          selectedReplacementNidn,
-                        )
+                        handleOpenConfirm(detailTicket, "Approved")
                       }
                     >
                       <Check size={16} />
@@ -925,46 +762,20 @@ export default function PengajuanPengawas() {
                   Pengajuan ticket #{confirmState.ticket.id_report} dari{" "}
                   <strong>{confirmState.ticket.dosen.nama_lengkap}</strong> untuk
                   mata kuliah{" "}
-                  <strong>{confirmState.ticket.matakuliah.nama_mk}</strong> akan
-                  diubah statusnya menjadi{" "}
+                  <strong>{confirmState.ticket.matakuliah.nama_mk}</strong>
+                  {confirmState.action === "Approved" && (
+                    <>
+                      {" "}
+                      dengan dosen pengganti{" "}
+                      <strong>
+                        {confirmState.ticket.pengganti.nama_lengkap}
+                      </strong>
+                    </>
+                  )}{" "}
+                  akan diubah statusnya menjadi{" "}
                   <strong>{confirmState.action}</strong>.
                 </AlertDialogDescription>
               </AlertDialogHeader>
-
-              {confirmState.action === "Approved" && (
-                <div className="flex flex-col gap-1.5">
-                  <Label className="text-xs font-bold text-[#334155]">
-                    DOSEN PENGGANTI
-                  </Label>
-                  <Select
-                    value={confirmState.replacementNidn}
-                    onValueChange={(value) => {
-                      if (value) {
-                        setConfirmState((prev) =>
-                          prev ? { ...prev, replacementNidn: value } : null,
-                        );
-                      }
-                    }}
-                    disabled={isSubmitting}
-                  >
-                    <SelectTrigger className="w-full h-9">
-                      <SelectValue placeholder="Pilih Dosen Pengganti">
-                        {confirmReplacementOptions.find(
-                          (opt) => opt.nidn === confirmState.replacementNidn,
-                        )?.nama_lengkap ||
-                          confirmState.ticket.pengganti.nama_lengkap}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      {confirmReplacementOptions.map((opt) => (
-                        <SelectItem key={opt.nidn} value={opt.nidn}>
-                          {opt.nama_lengkap} ({opt.nidn})
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
 
               {actionError && (
                 <p className="text-xs font-medium text-[#EF4444]">
