@@ -10,7 +10,14 @@ import {
 } from "@/components/ui/popover";
 import {Calendar, CalendarDayButton} from "@/components/ui/calendar.tsx";
 import {addMonths, subMonths, format, parseISO, formatDistanceToNow, isValid} from "date-fns";
-import {ChevronLeft, ChevronRight} from "lucide-react";
+import {
+    ChevronLeft,
+    ChevronRight,
+    LogIn,
+    LogOut,
+    Activity as ActivityIcon,
+    UsersRound, BookOpenText
+} from "lucide-react";
 import {apiFetch} from "@/lib/apiFetch.ts";
 import {id} from "date-fns/locale";
 import type {DayButton} from "react-day-picker";
@@ -303,6 +310,53 @@ function formatWaktuAktivitas(waktu: string): string {
         locale: id,
     });
 }
+function getActivityFormat(type:string, name?:string, email?:string, originalDetail?: string){
+    const studentName=name?.trim() || "Mahasiswa";
+    const accountEmail=email?.trim() || "Email akun";
+    if(type==="Logged In"){
+        return{
+            title:`${studentName} logged in`,
+            detail: `${accountEmail} logged in`,
+            Icon:LogIn,
+            iconColor: "text-emerald-700",
+            iconBg: "bg-emerald-100",
+        }
+    }
+    if(type==="Logged Out"){
+        return{
+            title:`${studentName} logged out`,
+            detail: `${accountEmail} logged out`,
+            Icon:LogOut,
+            iconColor: "text-red-600",
+            iconBg: "bg-red-100",
+        }
+    }
+    if(type==="Join Group"){
+        return{
+            title:`${studentName} Bergabung ke kelompok`,
+            detail: `Anda berhasil bergabung ke kelompok`,
+            Icon:UsersRound,
+            iconColor: "text-[#4D77D7]",
+            iconBg: "bg-[#3B82F6]/20",
+        }
+    }
+    if(type==="Updated profile"){
+        return{
+            title:`${studentName} mengambil mata kuliah`,
+            detail: `Anda berhasil mengambil mata kuliah`,
+            Icon:BookOpenText,
+            iconColor: "text-[#5C9371]",
+            iconBg: "bg-[#5C9371]/30",
+        }
+    }
+    return {
+        title: type,
+        Icon: ActivityIcon,
+        detail: originalDetail || "",
+        iconColor: "text-blue-700",
+        iconBg: "bg-blue-100",
+    };
+}
 export default function Mahasiswa() {
     const role="Mahasiswa"
     const {user} = useAuth();
@@ -515,25 +569,34 @@ export default function Mahasiswa() {
                         </div>
                     </CardContent>
                 </Card>
-                <Card variant={"default"} className="w-full">
+                <Card variant={"default"} className="w-full h-[607px] overflow-hidden">
                     <CardHeader>
                         <h3 className="font-bold text-lg">Aktivitas Terakhir</h3>
                     </CardHeader>
-                    <CardContent className="w-full flex items-center justify-center">
+                    <CardContent className="min-h-0 flex-1 overflow-y-auto w-full flex flex-col gap-2 items-stretch justify-start">
                         {activity.length === 0 ? (
                             <div className="rounded-xl bg-white p-6 text-center text-slate-500">
                                 Belum ada aktivitas.
                             </div>
                         ) : (
-                            activity.map((data) => (
-                                <div key={data.id_aktivitas}>
-                                    <h4>{data.jenis_aktivitas}</h4>
-                                    <p>{data.detail}</p>
-                                    <time dateTime={data.waktu}>
-                                        {formatWaktuAktivitas(data.waktu)}
-                                    </time>
-                                </div>
-                            ))
+                            activity.map((data) => {
+                                const {title, Icon, detail, iconColor, iconBg}=getActivityFormat(data.jenis_aktivitas, user?.fullName, user?.email,
+                                    data.detail);
+                                return(
+                                    <div key={data.id_aktivitas} className="w-full px-3 py-5 flex items-start gap-4 md:gap-6">
+                                        <div className={`h-12 w-12 shrink-0 rounded-lg flex items-center justify-center ${iconBg} ${iconColor}`}>
+                                            <Icon className="w-6 h-6"/>
+                                        </div>
+                                        <div className="min-w-0 flex-1 flex flex-col gap-1">
+                                            <h4 className="font-semibold text-md leading-snug">{title}</h4>
+                                            <p className="text-sm font-medium text-slate-500">{detail}</p>
+                                        </div>
+                                        <time dateTime={data.waktu} className="shrink-0 whitespace-nowrap text-xs text-[#94A3B8]">
+                                            {formatWaktuAktivitas(data.waktu)}
+                                        </time>
+                                    </div>
+                                )
+                            })
                         )}
                     </CardContent>
                 </Card>

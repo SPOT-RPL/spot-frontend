@@ -1,5 +1,16 @@
 import {Card, CardContent, CardFooter, CardHeader} from "@/components/card/Card.tsx";
-import {Calendar, Check, Clock, Dot, Filter, LoaderCircle, MapPin, Plus, Search} from "lucide-react";
+import {
+  Calendar,
+  Check,
+  CircleExclamationPoint,
+  Clock,
+  Dot,
+  Filter,
+  LoaderCircle,
+  MapPin,
+  Plus,
+  Search, X
+} from "lucide-react";
 import {Input} from "@/components/ui/input.tsx";
 import {useEffect, useState} from "react";
 import {useParams} from "react-router";
@@ -139,9 +150,10 @@ export default function DetailTugasBesar() {
   const [currentPage, setCurrentPage] = useState(1);
   const [jadwalPresentasi, setJadwalPresentasi] = useState<jadwalPresentasiResponse[]>([]);
   const [selectedGroup, setSelectedGroup] = useState<kelompokResponse | null>(null);
+  const [notification, setNotification] = useState<string|null>(null);
   const jadwalKelompokTerpilih = selectedGroup ? jadwalPresentasi.find((item) => item.kelompok.id_kelompok === selectedGroup.id_kelompok) : undefined;
   const {user}=useAuth();
-  //# Fetch
+  //Fetch
   async function fetchDetailTubes(id: string): Promise<detailTubesResponse> {
     const res = await apiFetch(`/api/projects/${id}`);
     if (!res.ok) {
@@ -153,9 +165,12 @@ export default function DetailTugasBesar() {
     const res = await apiFetch(`/api/student/group/${groupId}`, {
       method: "PUT",
     });
+    const body=await res.json().catch(()=>({}));
+
     if (!res.ok) {
-      throw new Error(`gagal bergabung ke kelompok ${res.status}`);
+      return {ok: false as const, message:body.message};
     }
+    return {ok : true as const};
   }
   async function fetchJadwalPresentasiKelompok():Promise<jadwalPresentasiResponse[]> {
     const res=await apiFetch('/api/student/presentation-schedules');
@@ -167,13 +182,22 @@ export default function DetailTugasBesar() {
   async function handleJoinGroup(groupId: number) {
     try {
       setJoinGroup(groupId);
-      await joinKelompok(groupId);
+      const result = await joinKelompok(groupId);
+      if(!result.ok) {
+        const message=result.message==="Registration is closed"?
+            "pendaftaran kelompok sudah ditutup.":
+            result.message==="Group is full"?
+            "Kelompok ini sudah penuh.":"gagal bergabung ke kelompok";
+        setNotification(message);
+        return;
+      }
+      setNotification("Berhasil bergabung ke kelompok");
       const updatedDetail = await fetchDetailTubes(projectId!);
       setDetail(updatedDetail);
       const updateKelompok=await fetchKelompok(projectId!);
       setKelompok(updateKelompok)
-    } catch (error) {
-      console.error(error);
+    } catch {
+      setNotification("Terjadi gangguan, silahkan coba lagi");
     } finally {
       setJoinGroup(null);
     }
@@ -205,7 +229,6 @@ export default function DetailTugasBesar() {
         .catch(console.error)
         .finally(() => setIsLoading(false));
   }, [projectId]);
-
   // loading
   if (isLoading) {
     return (
@@ -263,7 +286,18 @@ export default function DetailTugasBesar() {
   // Tampilan detail tugas besar
   return (
       <Dialog open={selectedGroup !== null} onOpenChange={(open) => {if (!open) setSelectedGroup(null);}}>
-        <main className="p-8 flex flex-col min-h-screen gap-8">
+        <main className="p-8 flex flex-col min-h-screen gap-8 relative">
+          {/*notifikasi join kelompok*/}
+          {notification && (
+              <div role="alert" className="fixed right-4 top-4 z-[60] flex items-center gap-2 mb-4 rounded-lg bg-[#FFF9EB] border-[#F5E5B8] p-3 shadow-[0_2px_5px_-5px_rgba(120, 100, 50, 0.08)]">
+                <span className="bg-[#FFF0C2] p-1 flex items-center justify-center"><CircleExclamationPoint className="w-5 h-5 text-[#E5A72E]"/></span>
+                <div className="border-l border-[#EAC36A] h-5"></div>
+                <span className="font-semibold text-md text-[#292929]">{notification}</span>
+                <button type="button" onClick={() => setNotification(null)} className="ml-3">
+                  <X className="w-5 h-5 text-[#858585]"/>
+                </button>
+              </div>
+          )}
           {/*ringkasan info tubes*/}
           <div className="grid grid-cols-5 border-1 border-[#E5E7EB] rounded-xl  w-full">
             <div className="flex flex-col gap-1 p-4 border-r border-[#E5E7EB]">
@@ -317,7 +351,7 @@ export default function DetailTugasBesar() {
           {/*separator*/}
           <div className="w-full h-[1.65px] border-2 border-[#F1F5F9] rounded-lg"></div>
           {/*data kelompok*/}
-          <section className="flex flex-col flex-1">
+          <section className="flex min-h-0 flex-col flex-1">
             {/*search & filter*/}
             <Card variant={"none"}>
               <CardHeader className="text-base flex justify-between items-center">
@@ -486,8 +520,11 @@ export default function DetailTugasBesar() {
                       className="p-6 max-w-[365px]"
                     >
                       <CardHeader className=" shrink-0 pb-2 flex justify-between items-center">
-                        <span className="font-semibold text-md text-lg">
+                        <span className="font-semibold text-md text-lg flex items-center gap-2">
                           Kelompok {nomorKelompok}
+                          {pendaftaranBerakhir&&anggotaDiKelompok&&(
+                              <button className="text-left text-sm font-semibold bg-[#EFF6FF] p-2 rounded-xl" onClick={() => setSelectedGroup(data)}><Calendar className="w-5 h-5 text-[#4D77D7]"/></button>
+                          )}
                         </span>
                         <span
                           className={`font-medium px-2 py-1 rounded-2xl text-xs ${statusClass}`}
@@ -496,7 +533,7 @@ export default function DetailTugasBesar() {
                           Anggota
                         </span>
                       </CardHeader>
-                      <CardContent className="flex-1 min-h-0 h-auto flex flex-col gap-2 w-full h-full">
+                      <CardContent variant={"none"} className="flex-1 justify-start flex flex-col gap-2 w-full">
                         {data.anggotaKelompok.map((anggota, index) => {
                             const nama=anggota.mahasiswa.pengguna.nama_lengkap
                             return(
@@ -546,14 +583,11 @@ export default function DetailTugasBesar() {
                           {statusLabel}
                         </span>
                       </CardFooter>
-                      {pendaftaranBerakhir&&anggotaDiKelompok&&(
-                          <button className="text-left text-sm font-semibold" onClick={() => setSelectedGroup(data)}>Lihat Jadwal</button>
-                      )}
                     </Card>
                   );
                 })}
               </CardContent>
-              <div className="flex items-center justify-between w-full mt-auto shrink-0">
+              <div className="flex items-center justify-between w-full mt-auto shrink-0 pt-4">
                 <span className="text-sm">
                   Menampilkan <span className="font-semibold">{awal}</span> dari{" "}
                   <span className="font-semibold">{akhir}</span> kelompok
