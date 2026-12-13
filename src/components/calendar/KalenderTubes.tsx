@@ -291,8 +291,7 @@ export function KalenderTubes({
                 const top = timeToPixels(group.startTime);
                 const height =
                   timeToPixels(group.endTime) -
-                  timeToPixels(group.startTime) +
-                  rowHeight;
+                  timeToPixels(group.startTime);
 
                 return (
                   <div

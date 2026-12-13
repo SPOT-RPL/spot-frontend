@@ -377,7 +377,7 @@ export default function JadwalKelompok() {
                   <div className="flex items-center gap-3">
                     <TriangleAlert className="h-5 w-5 shrink-0 text-amber-700" />
                     <p className="text-sm font-semibold text-amber-900">
-                      Terdapat anggota kelompok yang bentrok
+                      Terdapat jadwal anggota kelompok yang bentrok/berdekatan
                     </p>
                   </div>
                   <div className="mt-3 flex flex-col gap-3">

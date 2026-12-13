@@ -104,7 +104,7 @@ class DosenCardStat implements getCardConfig{
                     statistic:20,
                     unit:"Presentasi",
                     icon: BookText,
-                    path:"/dosen/jadwal-ujian"
+                    path:"/dosen/tugas-besar"
                 },
             ]
         }

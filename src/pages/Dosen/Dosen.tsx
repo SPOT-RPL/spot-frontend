@@ -99,7 +99,7 @@ export default function Dosen() {
     )
     .slice(0, 10);
 
-  //fugnsi logic untuk memastikan jadwal yang muncul hanya jadwal minggu ini saja
+  //fugnsi logic untuk memastikan jadwal yang muncul hanya jadwal minggu ini saja --> di DB udh di ambil per minggu aja btw jadi func ini bisa ilang/useless
   const jadwalMingguIni = (dashboard?.presentation ?? []).filter((jadwal) => {
     const tanggal = jadwal.date.slice(0, 10);
     return tanggal >= tanggalSenin && tanggal < tanggalSeninBerikutnya;
