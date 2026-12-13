@@ -3,7 +3,7 @@ import {useEffect, useState} from "react";
 import Card from "@/components/card/Card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, InfoIcon, ArrowUpDown } from "lucide-react";
+import { Search, InfoIcon, ArrowUpDown, Hourglass, SquareX } from "lucide-react";
 import {
   fetchJadwalUjian,
   fetchReplacementLecturers,
@@ -74,10 +74,15 @@ function formatRentangJam(jadwal: JadwalUjianResponse): string {
     : "Waktu belum ditentukan";
 }
 
+function getStatusLaporan(jadwal: JadwalUjianResponse) {
+  return jadwal.lecturerReport[0]?.statusLaporan;
+}
+
 export default function JadwalUjian() {
   const [dataJadwalUjian, setDataJadwalUjian] = useState<JadwalUjianResponse[]>(
     [],
   );
+  const [scheduleRefresh, setScheduleRefresh] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [daftarPengawas, setDaftarPengawas] = useState<DosenPengawasPenggantiOption[]>([]);
@@ -102,7 +107,10 @@ export default function JadwalUjian() {
   });
 
   const keyword = searchQuery.toLowerCase();
-  const filteredJadwal = dataJadwalUjian.filter(
+  const jadwalBelumApprove = dataJadwalUjian.filter(
+    (jadwal) => getStatusLaporan(jadwal) !== "Approve",
+  );
+  const filteredJadwal = jadwalBelumApprove.filter(
     (jadwal) =>
       jadwal.matakuliah.nama_mk.toLowerCase().includes(keyword) ||
       jadwal.matakuliah.kelas.some((kelas) =>
@@ -166,6 +174,7 @@ export default function JadwalUjian() {
         nidnPengganti: selectedPengawas,
         deskripsi: alasan.trim(),
       });
+      setScheduleRefresh((current) => current + 1);
       handleModalOpenChange(false);
       window.alert("Pengajuan pergantian pengawas berhasil dikirim.");
     } catch (error) {
@@ -180,20 +189,38 @@ export default function JadwalUjian() {
   };
 
   useEffect(() => {
-    async function loadJadwal() {
+    let cancelled = false;
+
+    async function loadJadwal(isInitialLoad = false) {
       try {
         const data = await fetchJadwalUjian();
-        setDataJadwalUjian(data);
+        if (!cancelled) {
+          setDataJadwalUjian(data);
+          setError("");
+        }
       } catch (error) {
-        setError(
-          error instanceof Error ? error.message : "Gagal memuat jadwal ujian",
-        );
+        if (!cancelled && isInitialLoad) {
+          setError(
+            error instanceof Error
+              ? error.message
+              : "Gagal memuat jadwal ujian",
+          );
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled && isInitialLoad) setIsLoading(false);
       }
     }
-    void loadJadwal();
-  }, []);
+
+    void loadJadwal(true);
+    const refreshInterval = window.setInterval(() => {
+      void loadJadwal();
+    }, 30_000);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(refreshInterval);
+    };
+  }, [scheduleRefresh]);
 
   useEffect(() => {
     let cancelled = false;
@@ -339,10 +366,54 @@ export default function JadwalUjian() {
                   currentJadwal.map((jadwal) => (
                     <tr
                       key={jadwal.id_jadwalUjian}
-                      className="border-b border-[#E2E8F0] last:border-0"
+                      className={`border-b border-[#E2E8F0] last:border-0 ${
+                        getStatusLaporan(jadwal) === null
+                          ? "bg-[#FFF3CD]"
+                          : ""
+                      }`}
                     >
                       <td className="px-4 py-6 text-center text-sm font-medium text-[#1E293B]">
-                        {jadwal.matakuliah.nama_mk}
+                        <div className="flex items-center justify-center gap-2">
+                          <span>{jadwal.matakuliah.nama_mk}</span>
+                          {getStatusLaporan(jadwal) === null && (
+                            <span
+                              tabIndex={0}
+                              aria-label="Pengajuan pergantian pengawas menunggu"
+                              className="group relative inline-flex shrink-0"
+                            >
+                              <Hourglass
+                                size={17}
+                                className="text-amber-700"
+                                aria-hidden="true"
+                              />
+                              <span
+                                role="tooltip"
+                                className="pointer-events-none invisible absolute bottom-full left-1/2 z-50 mb-2 -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity group-hover:visible group-hover:opacity-100 group-focus-visible:visible group-focus-visible:opacity-100"
+                              >
+                                Pengajuan pergantian pengawas menunggu keputusan admin
+                              </span>
+                            </span>
+                          )}
+                          {getStatusLaporan(jadwal) === "Decline" && (
+                            <span
+                              tabIndex={0}
+                              aria-label="Pengajuan pergantian pengawas ditolak"
+                              className="group relative inline-flex shrink-0"
+                            >
+                              <SquareX
+                                size={17}
+                                className="text-red-600"
+                                aria-hidden="true"
+                              />
+                              <span
+                                role="tooltip"
+                                className="pointer-events-none invisible absolute bottom-full left-1/2 z-50 mb-2 -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity group-hover:visible group-hover:opacity-100 group-focus-visible:visible group-focus-visible:opacity-100"
+                              >
+                                Pengajuan pergantian pengawas ditolak
+                              </span>
+                            </span>
+                          )}
+                        </div>
                       </td>
 
                       <td className="px-4 py-6 text-center text-sm text-[#475569]">
@@ -481,7 +552,7 @@ export default function JadwalUjian() {
                 </SelectTrigger>
 
                 <SelectContent>
-                  {dataJadwalUjian.map((jadwal) => (
+                  {jadwalBelumApprove.map((jadwal) => (
                     <SelectItem
                       key={jadwal.id_jadwalUjian}
                       value={String(jadwal.id_jadwalUjian)}

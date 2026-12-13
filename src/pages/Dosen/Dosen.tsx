@@ -1,13 +1,18 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router";
 import { getCard } from "@/config/cardStat.config.ts";
 import Card from "@/components/card/Card";
-import { fetchDashboardDosen } from "@/services/Dosen/jadwal";
+import {
+  fetchDashboardDosen,
+  fetchPresentasiTerjadwalDosen,
+} from "@/services/Dosen/jadwal";
 import {
   CalendarArrowRightIcon,
   TimerReset,
   PresentationIcon,
   Clock3,
   Users,
+  MapPin,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext.tsx";
 
@@ -34,12 +39,19 @@ function formatTanggalWaktuJam(waktu: string): string {
 
 export default function Dosen() {
   const { user } = useAuth();
+  const location = useLocation();
   const cardConfig = getCard("Dosen");
   const [dashboard, setDashboard] = useState<Awaited<
     ReturnType<typeof fetchDashboardDosen>
   > | null>(null);
+  const [presentasiTerjadwal, setPresentasiTerjadwal] = useState<Awaited<
+    ReturnType<typeof fetchPresentasiTerjadwalDosen>
+  >>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [isLoadingPresentasiTerjadwal, setIsLoadingPresentasiTerjadwal] =
+    useState(true);
+  const [errorPresentasiTerjadwal, setErrorPresentasiTerjadwal] = useState("");
 
   useEffect(() => {
     async function loadDashboard() {
@@ -58,6 +70,44 @@ export default function Dosen() {
 
     void loadDashboard();
   }, []);
+
+  useEffect(() => {
+    let isActive = true;
+
+    async function loadPresentasiTerjadwal() {
+      try {
+        const data = await fetchPresentasiTerjadwalDosen();
+        if (isActive) setPresentasiTerjadwal(data);
+      } catch (error) {
+        if (isActive) {
+          setErrorPresentasiTerjadwal(
+            error instanceof Error
+              ? error.message
+              : "Gagal memuat presentasi terjadwal",
+          );
+        }
+      } finally {
+        if (isActive) setIsLoadingPresentasiTerjadwal(false);
+      }
+    }
+
+    void loadPresentasiTerjadwal();
+    return () => {
+      isActive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (location.hash !== "#presentasi-terjadwal") return;
+
+    const frameId = window.requestAnimationFrame(() => {
+      document
+        .getElementById("presentasi-terjadwal")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    return () => window.cancelAnimationFrame(frameId);
+  }, [location.hash]);
 
   const statistics = [
     dashboard?.statistics.courses ?? 0,
@@ -169,7 +219,7 @@ export default function Dosen() {
                       key={jadwal.id}
                       className="mt-3 ml-2 mr-2 flex items-center gap-5 rounded-2xl border border-gray-200/80 bg-white p-3.5 shadow-2xs transition-colors hover:border-gray-300"
                     >
-                      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-600">
+                      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
                         <PresentationIcon size={24} />
                       </div>
 
@@ -204,6 +254,7 @@ export default function Dosen() {
                               {jadwal.startTime} - {jadwal.endTime}
                             </p>
                           </div>
+
                         </div>
                       </div>
                     </div>
@@ -253,6 +304,86 @@ export default function Dosen() {
                 ) : (
                   <p className="p-3 text-sm text-gray-500">
                     Belum ada aktivitas terbaru.
+                  </p>
+                )}
+              </div>
+            </Card.Content>
+          </Card>
+
+          <Card
+            id="presentasi-terjadwal"
+            padding="md"
+            className="h-full min-w-0 scroll-mt-6 xl:col-span-2"
+          >
+            <Card.Header title="Presentasi Terjadwal" />
+            <Card.Content className="pb-4">
+              <div className="max-h-[420px] overflow-y-auto pr-2">
+                {isLoadingPresentasiTerjadwal ? (
+                  <p className="p-3 text-sm text-gray-500">
+                    Memuat presentasi terjadwal...
+                  </p>
+                ) : errorPresentasiTerjadwal ? (
+                  <p className="p-3 text-sm text-red-500">
+                    {errorPresentasiTerjadwal}
+                  </p>
+                ) : presentasiTerjadwal.length ? (
+                  presentasiTerjadwal.map((jadwal) => (
+                    <div
+                      key={jadwal.id}
+                      className="mt-3 ml-2 mr-2 flex items-center gap-5 rounded-2xl border border-gray-200/80 bg-white p-3.5 shadow-2xs transition-colors hover:border-gray-300"
+                    >
+                      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-600">
+                        <PresentationIcon size={24} />
+                      </div>
+
+                      <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
+                        <div className="flex min-w-0 flex-col gap-1.5">
+                          <span className="truncate text-sm font-bold text-gray-900 md:text-base">
+                            {jadwal.title}
+                          </span>
+
+                          <div className="flex flex-nowrap items-center gap-2 whitespace-nowrap text-gray-500">
+                            <CalendarArrowRightIcon
+                              size={16}
+                              className="shrink-0"
+                            />
+                            <p className="whitespace-nowrap text-[11px] md:text-xs">
+                              {formatTanggal(jadwal.date)}
+                            </p>
+                          </div>
+
+                          <div className="grid grid-cols-[14px_1fr] items-center gap-2 text-gray-500">
+                            <Users size={14} className="shrink-0" />
+                            <span className="whitespace-nowrap text-left text-[11px] md:text-xs">
+                              {jadwal.group}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex w-[145px] shrink-0 flex-col gap-2">
+                          <div className="grid grid-cols-[14px_1fr] items-center gap-2 text-gray-500">
+                            <Clock3 size={14} className="shrink-0" />
+                            <p className="whitespace-nowrap text-left text-[11px]">
+                              {jadwal.startTime} - {jadwal.endTime}
+                            </p>
+                          </div>
+
+                          <div className="grid grid-cols-[14px_1fr] items-center gap-2 text-gray-500">
+                            <MapPin size={14} className="shrink-0" />
+                            <span
+                              className="truncate text-left text-[11px]"
+                              title={jadwal.room}
+                            >
+                              {jadwal.room}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <p className="p-3 text-sm text-gray-500">
+                    Belum ada presentasi terjadwal.
                   </p>
                 )}
               </div>

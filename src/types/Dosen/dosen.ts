@@ -46,6 +46,41 @@ export interface DashboardDosenResponse {
   }[];
 }
 
+export interface LecturerPresentationScheduleResponse {
+  id_jadwal: number;
+  id_ruangan: number;
+  id_kelompok: number;
+  tanggal: string;
+  jam_mulai: string;
+  jam_selesai: string;
+  timestamp: string;
+  ruangan: {
+    id_ruangan: number;
+    nama_ruangan: string;
+  };
+  kelompok: {
+    id_kelompok: number;
+    tugasBesar: {
+      kelas: {
+        matakuliah: {
+          kode_mk: string;
+          nama_mk: string;
+        };
+      };
+    };
+  };
+}
+
+export interface PresentasiTerjadwalDosen {
+  id: number;
+  title: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  group: string;
+  room: string;
+}
+
 export interface KelasAjarDosenResponse {
   id_kelas: number;
   nama_kelas: string;
