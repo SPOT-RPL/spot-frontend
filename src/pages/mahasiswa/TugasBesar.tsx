@@ -26,24 +26,28 @@ export default function TugasBesar(){
             textStyle:"text-[#92400E]",
             bgStyle:"bg-[#FFFBEB]",
             dotStyle:"text-[#F59E0B]",
+            dotBg:"bg-[#F59E0B]",
         },
         Penjadwalan: {
             label: "Penjadwalan",
             textStyle: "text-[#4D77D7]",
             bgStyle: "bg-[#DCECF8]",
             dotStyle: "text-[#4D77D7]",
+            dotBg:"bg-[#4D77D7]",
         },
         Presentasi: {
             label: "Presentasi",
             textStyle: "text-[#4D77D7]",
             bgStyle: "bg-[#DCECF8]",
             dotStyle: "text-[#4D77D7]",
+            dotBg:"bg-[#4D77D7]",
         },
         Selesai:{
             label: "Selesai",
             textStyle:"text-[#059669]",
             bgStyle:"bg-[#ECFDF5]",
             dotStyle:"text-[#28B676]",
+            dotBg:"bg-[#28B676]",
         }
     }
     interface TugasBesarResponse{
@@ -133,7 +137,7 @@ export default function TugasBesar(){
                 }}
             >
             <span className="flex items-center gap-2">
-                <span className={`w-2 h-2 rounded-full ${style.dotStyle}`} />
+                <span className={`w-2 h-2 rounded-full ${style.dotBg}`} />
                 <span>{style.label}</span>
                 {isSelected && (
                     <Check size={16} className="text-[#2563EB]" />
@@ -153,8 +157,8 @@ export default function TugasBesar(){
                 </div>
                 <div className="flex-1 flex gap-2 max-w-[350px]">
                     <div className="relative flex w-full items-center gap-3">
-                        <Search className="w-5 h-5 absolute left-1.5 "/>
-                        <Input type="search" value={searchQuery} onChange={(e)=>setSearchQuery(e.target.value)} className="w-full text-right text-[#94A3B8]" placeholder="Cari mata kuliah tugasmu"/>
+                        <Search className="w-4 h-4 absolute left-3 text-[#94A3B8]"/>
+                        <Input type="search" value={searchQuery} onChange={(e)=>{setSearchQuery(e.target.value); setCurrentPage(1);}} className="w-full pl-9 text-left bg-white/75 border border-[#E2E8F0]" placeholder="Cari mata kuliah tugasmu"/>
                     </div>
                     <div>
                         <Popover>
@@ -228,7 +232,7 @@ export default function TugasBesar(){
                             <Card variant="outline" key={index}>
                                 <CardContent className="gap-2 p-4">
                                     <CardHeader>
-                                        <CardTitle size="md">Semester Ganjil 2024/2025</CardTitle>
+                                        <CardTitle size="md">Tugas Besar</CardTitle>
                                         <div className={`flex items-center px-2.5 py-0.5 rounded-2xl font-semibold text-sm ${statusConfig.bgStyle} ${statusConfig.dotStyle}`}><Dot className="w-7 h-7"/><span className={statusConfig.textStyle}>{statusConfig.label}</span></div>
                                     </CardHeader>
                                     <h3 className="text-2xl font-bold tracking-wide capitalize">{data.subject}</h3>
@@ -242,7 +246,7 @@ export default function TugasBesar(){
             </div>
             <div className="flex items-center justify-between w-full mt-auto shrink-0">
                 <span className="text-sm">
-                  Menampilkan <span className="font-semibold">{awal}</span> dari{" "}
+                  Menampilkan <span className="font-semibold">{awal}</span>–
                     <span className="font-semibold">{akhir}</span> dari <span className="font-semibold">{totalTubes}</span> tugas besar
                 </span>
                 <Pagination className="w-fit mx-0">

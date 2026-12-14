@@ -17,7 +17,7 @@ export const PublicRoute = () => {
     if (user.role === "student") return <Navigate to="/mahasiswa" replace />;
     if (user.role === "lecturer") return <Navigate to="/dosen" replace />;
 
-    return <Navigate to="/" replace />;
+    return <Navigate to="/login" replace />;
   }
 
   return <Outlet />;

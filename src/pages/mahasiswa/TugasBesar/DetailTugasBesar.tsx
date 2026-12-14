@@ -97,6 +97,7 @@ export default function DetailTugasBesar() {
     mahasiswa: {
       pengguna: {
         nama_lengkap: string;
+        email?: string;
       };
     };
   }
@@ -283,6 +284,12 @@ export default function DetailTugasBesar() {
   const initialNama=(nama:string)=>
       nama.trim().split(/\s+/).filter(Boolean).slice(0,2).map((kata)=>kata[0]).join("").toUpperCase();
   const pendaftaranBerakhir = Date.now() > new Date(detailTubes.pendaftaran_akhir).getTime();
+  const pendaftaranBelumMulai = Date.now() < new Date(detailTubes.pendaftaran_mulai).getTime();
+  const isRegistrationOpen =
+    detailTubes.status_tugas_besar === "Pendaftaran" &&
+    detailTubes.status_pendaftaran === "Terbuka" &&
+    !pendaftaranBerakhir &&
+    !pendaftaranBelumMulai;
   // Tampilan detail tugas besar
   return (
       <Dialog open={selectedGroup !== null} onOpenChange={(open) => {if (!open) setSelectedGroup(null);}}>
@@ -323,7 +330,7 @@ export default function DetailTugasBesar() {
                 Waktu
               </span>
               <span className="text-md font-semibold text-[#1E293B]">
-                {jadwalPresentasi.length===0? "Belum terjadwal":jadwalPresentasi.map((item)=>`${item.tanggal.slice(0,10)}, ${item.jam_mulai}-${item.jam_selesai}`)}
+                {jadwalPresentasi.length===0? "Belum terjadwal":jadwalPresentasi.map((item)=>`${item.tanggal.slice(0,10)}, ${item.jam_mulai}-${item.jam_selesai}`).join(", ")}
               </span>
             </div>
             {/*kelas*/}
@@ -501,7 +508,11 @@ export default function DetailTugasBesar() {
               </CardHeader>
               <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4 flex-1">
                 {paginatedGroups.map((data) => {
-                  const anggotaDiKelompok=data.anggotaKelompok.some((anggota)=>anggota.mahasiswa.pengguna.nama_lengkap===user?.fullName)
+                  const anggotaDiKelompok = data.anggotaKelompok.some((anggota) =>
+                    anggota.mahasiswa.pengguna.email && user?.email
+                      ? anggota.mahasiswa.pengguna.email === user.email
+                      : anggota.mahasiswa.pengguna.nama_lengkap === user?.fullName
+                  );
                   const nomorKelompok=kelompokTerurut.findIndex((item)=>item.id_kelompok===data.id_kelompok)+1;
                   const emptySlot = Math.max(
                     0,
@@ -522,8 +533,8 @@ export default function DetailTugasBesar() {
                       <CardHeader className=" shrink-0 pb-2 flex justify-between items-center">
                         <span className="font-semibold text-md text-lg flex items-center gap-2">
                           Kelompok {nomorKelompok}
-                          {pendaftaranBerakhir&&anggotaDiKelompok&&(
-                              <button className="text-left text-sm font-semibold bg-[#EFF6FF] p-2 rounded-xl" onClick={() => setSelectedGroup(data)}><Calendar className="w-5 h-5 text-[#4D77D7]"/></button>
+                          {anggotaDiKelompok && (!isRegistrationOpen || jadwalPresentasi.length > 0) && (
+                              <button type="button" className="text-left text-sm font-semibold bg-[#EFF6FF] p-2 rounded-xl" onClick={() => setSelectedGroup(data)}><Calendar className="w-5 h-5 text-[#4D77D7]"/></button>
                           )}
                         </span>
                         <span
@@ -556,8 +567,8 @@ export default function DetailTugasBesar() {
                             <button
                               key={`${data.id_kelompok}-slot-${slotIndex}`}
                               type="button"
-                              disabled={joinGroup !== null}
-                              className="flex items-center gap-2 text-[#9CA3AF] font-medium justify-center text-sm border-2 border-dashed border-[#D1D5DB] p-2"
+                              disabled={joinGroup !== null || !isRegistrationOpen}
+                              className="flex items-center gap-2 text-[#9CA3AF] font-medium justify-center text-sm border-2 border-dashed border-[#D1D5DB] p-2 disabled:cursor-not-allowed disabled:opacity-60"
                               onClick={() => handleJoinGroup(data.id_kelompok)}
                             >
                               {isJoiningGroup ? (
@@ -565,6 +576,8 @@ export default function DetailTugasBesar() {
                                   <LoaderCircle className="w-5 h-5 animate-spin" />
                                   Loading...
                                 </>
+                              ) : !isRegistrationOpen ? (
+                                <span>Slot Kosong</span>
                               ) : (
                                 <>
                                   <Plus className="w-5 h-5" />
@@ -589,8 +602,9 @@ export default function DetailTugasBesar() {
               </CardContent>
               <div className="flex items-center justify-between w-full mt-auto shrink-0 pt-4">
                 <span className="text-sm">
-                  Menampilkan <span className="font-semibold">{awal}</span> dari{" "}
-                  <span className="font-semibold">{akhir}</span> kelompok
+                  Menampilkan <span className="font-semibold">{awal}</span>–
+                  <span className="font-semibold">{akhir}</span> dari{" "}
+                  <span className="font-semibold">{totalGroups}</span> kelompok
                 </span>
                 <Pagination className="w-fit mx-0">
                   <PaginationContent>

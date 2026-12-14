@@ -331,7 +331,7 @@ function getActivityFormat(type:string, name?:string, email?:string, originalDet
             iconBg: "bg-red-100",
         }
     }
-    if(type==="Join Group"){
+    if(type==="Join Group" || type==="Joined Project Group" || type==="Bergabung Kelompok"){
         return{
             title:`${studentName} Bergabung ke kelompok`,
             detail: `Anda berhasil bergabung ke kelompok`,

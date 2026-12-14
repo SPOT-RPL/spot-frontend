@@ -42,7 +42,7 @@ function groupOverlappingSchedules(
   const conflictGroups: ConflictGroup[] = [];
   sortedSchedules.forEach((schedule) => {
     const lastGroup = conflictGroups[conflictGroups.length - 1];
-    if (!lastGroup || schedule.startTime > lastGroup.endTime) {
+    if (!lastGroup || schedule.startTime >= lastGroup.endTime) {
       conflictGroups.push({
         startTime: schedule.startTime,
         endTime: schedule.endTime,
@@ -240,10 +240,11 @@ export function KalenderTubes({
               {normalScehdules.map((group, i) => {
                 const schedule = group.schedules[0];
                 const top = timeToPixels(schedule.startTime);
-                const height =
+                const height = Math.max(
+                  40,
                   timeToPixels(schedule.endTime) -
-                  timeToPixels(schedule.startTime) +
-                  rowHeight;
+                    timeToPixels(schedule.startTime),
+                );
                 return (
                   <div
                     key={`normal-${i}`}

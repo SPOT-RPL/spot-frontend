@@ -1,4 +1,4 @@
-import { getCookie } from "@/lib/cookies";
+import { apiFetch } from "@/lib/apiFetch";
 import type { CardJadwal } from "@/types/cardJadwal.types";
 import type {
   DetailTubesData,
@@ -26,14 +26,8 @@ function formatTanggal(tanggal: string): string {
 }
 
 export async function fetchTugasBesarDosen(): Promise<TugasBesarDosenCard[]> {
-  const token = getCookie("accessToken");
-
-  const response = await fetch("/api/lecturer/projects", {
+  const response = await apiFetch("/api/lecturer/projects", {
     method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
   });
 
   const data = await response.json();
@@ -56,14 +50,8 @@ export async function fetchTugasBesarDosen(): Promise<TugasBesarDosenCard[]> {
 }
 
 export async function fetchDetailTubes(projectId: number,) : Promise<DetailTubesData>{
-  const token = getCookie("accessToken");
-
-  const response = await fetch(`/api/projects/${projectId}`, {
+  const response = await apiFetch(`/api/projects/${projectId}`, {
     method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
   });
 
   const data = await response.json();
@@ -92,14 +80,8 @@ export async function fetchDetailTubes(projectId: number,) : Promise<DetailTubes
 }
 
 export async function fetchKelompokTubes(projectId: number, kapasitas: number,): Promise<KelompokTubesCard[]>{
-  const token = getCookie("accessToken");
-
-  const response = await fetch(`/api/projects/${projectId}/groups`, {
+  const response = await apiFetch(`/api/projects/${projectId}/groups`, {
     method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
   });
 
   const data = await response.json();
@@ -149,14 +131,8 @@ export async function fetchKelompokTubes(projectId: number, kapasitas: number,):
 export async function fetchProjectStudents(
   projectId: number,
 ): Promise<ProjectStudentOption[]> {
-  const token = getCookie("accessToken");
-
-  const response = await fetch(`/api/projects/${projectId}/students`, {
+  const response = await apiFetch(`/api/projects/${projectId}/students`, {
     method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
   });
 
   const data = await response.json();
@@ -183,14 +159,8 @@ export async function updateProjectGroupMembers(
   groupId: number,
   payload: UpdateProjectGroupMembers,
 ): Promise<void> {
-  const token = getCookie("accessToken");
-
-  const response = await fetch(`/api/projects/groups/${groupId}`, {
+  const response = await apiFetch(`/api/projects/groups/${groupId}`, {
     method: "PUT",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
     body: JSON.stringify(payload),
   });
 
@@ -214,16 +184,9 @@ export async function fetchJadwalKalenderKelompok(
   projectId: number,
   groupId: number,
 ): Promise<CardJadwal[]> {
-  const token = getCookie("accessToken");
-  const headers = {
-    "Content-Type": "application/json",
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
-
   const [scheduleResponse, projects] = await Promise.all([
-    fetch(`/api/projects/groups/${groupId}/schedule`, {
+    apiFetch(`/api/projects/groups/${groupId}/schedule`, {
       method: "GET",
-      headers,
     }),
     fetchTugasBesarDosen(),
   ]);
@@ -244,9 +207,8 @@ export async function fetchJadwalKalenderKelompok(
 
   const projectGroups = await Promise.all(
     projectsForSchedule.map(async (project) => {
-      const response = await fetch(`/api/projects/${project.id}/groups`, {
+      const response = await apiFetch(`/api/projects/${project.id}/groups`, {
         method: "GET",
-        headers,
       });
 
       const data = await response.json();
@@ -329,13 +291,8 @@ export async function fetchJadwalKalenderKelompok(
 export async function deleteJadwalPresentasiKelompok(
   groupId: number,
 ): Promise<void> {
-  const token = getCookie("accessToken");
-  const response = await fetch(`/api/projects/groups/${groupId}/schedule`, {
+  const response = await apiFetch(`/api/projects/groups/${groupId}/schedule`, {
     method: "DELETE",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
   });
 
   if (!response.ok) {
@@ -350,13 +307,8 @@ export async function saveJadwalPresentasiKelompok(
   groupId: number,
   payload: SaveGroupScheduleRequest,
 ): Promise<void> {
-  const token = getCookie("accessToken");
-  const response = await fetch(`/api/projects/groups/${groupId}/schedule`, {
+  const response = await apiFetch(`/api/projects/groups/${groupId}/schedule`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
     body: JSON.stringify(payload),
   });
 
@@ -369,14 +321,8 @@ export async function saveJadwalPresentasiKelompok(
 }
 
 export async function UpdateTimelinePendaftaran(projectId: number, payload: UpdateProjectTimeline,): Promise<void> {
-  const token = getCookie("accessToken");
-
-  const response = await fetch(`/api/projects/${projectId}`, {
+  const response = await apiFetch(`/api/projects/${projectId}`, {
     method: "PUT",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
     body: JSON.stringify(payload),
   });
 
@@ -393,14 +339,8 @@ export async function UpdateStatusTugasBesar(
   projectId: number,
   payload: UpdateProjectStatus,
 ): Promise<void> {
-  const token = getCookie("accessToken");
-
-  const response = await fetch(`/api/projects/${projectId}/status`, {
+  const response = await apiFetch(`/api/projects/${projectId}/status`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
     body: JSON.stringify(payload),
   });
 
@@ -414,14 +354,8 @@ export async function UpdateStatusTugasBesar(
 }
 
   export async function deleteTugasBesarDosen(projectId: number): Promise<void>{
-    const token = getCookie("accessToken");
-
-    const response = await fetch(`/api/lecturer/${projectId}`, {
+    const response = await apiFetch(`/api/lecturer/${projectId}`, {
     method: "DELETE",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
   });
 
   const data = await response.json();

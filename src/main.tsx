@@ -28,7 +28,6 @@ import DosenJadwalKelompok from "@/pages/Dosen/JadwalKelompok.tsx";
 // MAHASISWA PAGES
 import MahasiswaDashboard from "@/pages/Mahasiswa/Mahasiswa.tsx";
 import MahasiswaMataKuliah from "@/pages/Mahasiswa/MataKuliah.tsx";
-import MahasiswaJadwalTugas from "@/pages/Mahasiswa/JadwalTugas.tsx";
 import MahasiswaTugasBesar from "@/pages/Mahasiswa/TugasBesar.tsx";
 import MahasiswaJadwalKuliah from "@/pages/Mahasiswa/JadwalKuliah.tsx";
 import MahasiswaJadwalUjian from "@/pages/Mahasiswa/JadwalUjian.tsx";
@@ -50,12 +49,12 @@ const router = createBrowserRouter([
     element: <RootLayout />,
     children: [
       {
+        path: "/",
+        element: <Navigate to="/login" replace />,
+      },
+      {
         element: <PublicRoute />,
         children: [
-          {
-            path: "/",
-            element: <Navigate to="/login" replace />,
-          },
           {
             path: "/login",
             element: <LoginPage />,
@@ -119,7 +118,6 @@ const router = createBrowserRouter([
                     path: "tugas-besar",
                     children: [
                       { index: true, element: <MahasiswaTugasBesar /> },
-                      { path: "jadwal", element: <MahasiswaJadwalTugas /> },
                       { path: ":projectId", element: <DetailTugasBesar /> },
                     ],
                   },

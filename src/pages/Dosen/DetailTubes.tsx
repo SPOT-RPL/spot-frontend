@@ -171,13 +171,6 @@ export default function DetailTubes() {
   const [isAddMemberDialogOpen, setIsAddMemberDialogOpen] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState("");
 
-  const [isScheduleDialogOpen, setIsScheduleDialogOpen] = useState(false);
-  const [scheduleDraft, setScheduleDraft] = useState<JadwalPresentasi>({
-    tanggal: "2026-10-29",
-    jamMulai: "09:30",
-    ruangan: "",
-  });
-
   useEffect(() => {
     let isActive = true;
     setSearch("");
@@ -185,7 +178,6 @@ export default function DetailTubes() {
     setActiveTab("kelompok");
     setIsEditDialogOpen(false);
     setIsAddMemberDialogOpen(false);
-    setIsScheduleDialogOpen(false);
     setEditingGroup(null);
     setIsLoading(true);
     setLoadError("");
@@ -428,23 +420,6 @@ export default function DetailTubes() {
     }
   };
 
-  const handleSaveSchedule = (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!editingGroup) return;
-
-    setEditingGroup((current) =>
-      current ? { ...current, jadwal: { ...scheduleDraft } } : current,
-    );
-    setIsScheduleDialogOpen(false);
-  };
-
-  const handleRemoveSchedule = () => {
-    setEditingGroup((current) =>
-      current ? { ...current, jadwal: null } : current,
-    );
-    setIsScheduleDialogOpen(false);
-  };
-
   const handleResetAnggotaKelompok = async () => {
     const perluReset = kelompokList.some(
       (group) => group.anggota.length > 0 || group.jadwal,
@@ -510,12 +485,13 @@ export default function DetailTubes() {
       return;
     }
 
-    const kelompokYangAkanDihapus = kelompokList.slice(
-      draftSettings.jumlahKelompok,
-    );
-    if (kelompokYangAkanDihapus.some((group) => group.anggota.length > 0)) {
+    const jumlahDihapus = kelompokList.length - draftSettings.jumlahKelompok;
+    const kelompokKosong = kelompokList.filter(
+      (group) => group.anggota.length === 0 && !group.jadwal,
+    ).length;
+    if (jumlahDihapus > 0 && kelompokKosong < jumlahDihapus) {
       window.alert(
-        "Jumlah kelompok tidak bisa dikurangi karena kelompok yang akan dihapus masih memiliki anggota.",
+        "Jumlah kelompok tidak bisa dikurangi karena kelompok kosong tanpa jadwal tidak mencukupi.",
       );
       return;
     }
@@ -1297,27 +1273,36 @@ export default function DetailTubes() {
                     </Badge>
                   )}
 
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={hasUnsavedMemberChanges || editingGroup.anggota.length === 0}
-                    title={
-                      hasUnsavedMemberChanges
-                        ? "Simpan perubahan anggota terlebih dahulu"
-                        : editingGroup.anggota.length ===0
-                          ? "Harus terdapat minimal 1 anggota untuk mengatur jadwal"
-                        : undefined
-                    }
-                    onClick={() =>
-                      navigate(
-                        `/dosen/tugas-besar/details/${detailTubes.id}/lihat-jadwal-kelompok?groupId=${editingGroup.id}${editingGroup.jadwal?.tanggal ? `&date=${editingGroup.jadwal.tanggal}` : ""}`,
-                      )
-                    }
-                    className="h-9 shrink-0 rounded-lg border-[#E2E8F0] bg-white px-3 text-[12px]"
-                  >
-                    Atur Jadwal
-                    <ArrowRight size={14} />
-                  </Button>
+                  <div className="flex flex-col items-end gap-1">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={hasUnsavedMemberChanges || editingGroup.anggota.length === 0}
+                      title={
+                        hasUnsavedMemberChanges
+                          ? "Simpan perubahan anggota terlebih dahulu"
+                          : editingGroup.anggota.length === 0
+                            ? "Harus terdapat minimal 1 anggota untuk mengatur jadwal"
+                          : undefined
+                      }
+                      onClick={() =>
+                        navigate(
+                          `/dosen/tugas-besar/details/${detailTubes.id}/lihat-jadwal-kelompok?groupId=${editingGroup.id}${editingGroup.jadwal?.tanggal ? `&date=${editingGroup.jadwal.tanggal}` : ""}`,
+                        )
+                      }
+                      className="h-9 shrink-0 rounded-lg border-[#E2E8F0] bg-white px-3 text-[12px]"
+                    >
+                      Atur Jadwal
+                      <ArrowRight size={14} />
+                    </Button>
+                    {(hasUnsavedMemberChanges || editingGroup.anggota.length === 0) && (
+                      <span className="text-[11px] text-[#94A3B8]">
+                        {hasUnsavedMemberChanges
+                          ? "Simpan anggota terlebih dahulu"
+                          : "Minimal 1 anggota"}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </section>
 
@@ -1491,107 +1476,6 @@ export default function DetailTubes() {
               Tambahkan
             </Button>
           </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog
-        open={isScheduleDialogOpen}
-        onOpenChange={setIsScheduleDialogOpen}
-      >
-        <DialogContent className="max-w-[440px] gap-4">
-          <DialogHeader>
-            <DialogTitle>Atur Jadwal Presentasi</DialogTitle>
-            <DialogDescription>
-              Tentukan tanggal, jam mulai, dan ruangan presentasi untuk{" "}
-              {editingGroup?.nama ?? "kelompok ini"}. Durasi presentasi adalah
-              60 menit.
-            </DialogDescription>
-          </DialogHeader>
-
-          <form onSubmit={handleSaveSchedule} className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-[#334155]">
-                TANGGAL PRESENTASI
-              </label>
-              <Input
-                type="date"
-                required
-                value={scheduleDraft.tanggal}
-                onChange={(event) =>
-                  setScheduleDraft((current) => ( {
-                    ...current,
-                    tanggal: event.target.value,
-                  }))
-                }
-                className="h-10"
-              />
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-[#334155]">
-                JAM MULAI
-              </label>
-              <Input
-                type="time"
-                required
-                value={scheduleDraft.jamMulai}
-                onChange={(event) =>
-                  setScheduleDraft((current) => ({
-                    ...current,
-                    jamMulai: event.target.value,
-                  }))
-                }
-                className="h-10"
-              />
-              <p className="text-[10px] text-[#94A3B8]">
-                Jam selesai otomatis dihitung 60 menit setelah jam mulai.
-              </p>
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-[#334155]">
-                RUANGAN
-              </label>
-              <Input
-                type="text"
-                required
-                value={scheduleDraft.ruangan}
-                onChange={(event) =>
-                  setScheduleDraft((current) => ({
-                    ...current,
-                    ruangan: event.target.value,
-                  }))
-                }
-                placeholder="Contoh: Ruang TA 1"
-                className="h-10"
-              />
-            </div>
-
-            <DialogFooter className="flex-row justify-between">
-              {editingGroup?.jadwal && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="mr-auto text-xs text-[#E11D48] hover:bg-[#FFF1F2] hover:text-[#BE123C]"
-                  onClick={handleRemoveSchedule}
-                >
-                  Hapus Jadwal
-                </Button>
-              )}
-              <Button
-                type="button"
-                variant="outline"
-                className="text-xs"
-                onClick={() => setIsScheduleDialogOpen(false)}
-              >
-                Batal
-              </Button>
-              <Button type="submit" variant="primary" className="text-xs">
-                <Check size={14} />
-                Simpan Jadwal
-              </Button>
-            </DialogFooter>
-          </form>
         </DialogContent>
       </Dialog>
 

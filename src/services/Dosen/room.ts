@@ -1,14 +1,9 @@
-import { getCookie } from "@/lib/cookies";
+import { apiFetch } from "@/lib/apiFetch";
 import type { RuanganResponse } from "@/types/Dosen/dosen";
 
 export async function fetchRooms(): Promise<RuanganResponse[]> {
-  const token = getCookie("accessToken");
-  const response = await fetch("/api/rooms", {
+  const response = await apiFetch("/api/rooms", {
     method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
   });
 
   const data = await response.json();

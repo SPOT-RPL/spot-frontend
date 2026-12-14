@@ -488,7 +488,7 @@ export default function ManajemenMahasiswa() {
                         name="email"
                         value={formData.email}
                         onChange={handleChange}
-                        placeholder="Contoh: Kumara Ivan"
+                        placeholder="Contoh: kumara.ivan@student.unpar.ac.id"
                         className="h-9"
                         required
                         disabled={isSubmitting}

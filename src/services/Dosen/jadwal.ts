@@ -1,4 +1,4 @@
-import { getCookie } from "@/lib/cookies";
+import { apiFetch } from "@/lib/apiFetch";
 import type { CardJadwal } from "@/types/cardJadwal.types";
 import type {
   DashboardDosenResponse,
@@ -17,14 +17,8 @@ import type {
 import { fetchTugasBesarDosen } from "@/services/Dosen/projects";
 
 export async function fetchDashboardDosen() {
-  const token = getCookie("accessToken");
-
-  const response = await fetch("/api/lecturer/dashboard", {
+  const response = await apiFetch("/api/lecturer/dashboard", {
     method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
   });
 
   const data = await response.json();
@@ -58,16 +52,9 @@ export async function fetchDashboardDosen() {
 }
 
 export async function fetchPresentasiTerjadwalDosen(): Promise<PresentasiTerjadwalDosen[]> {
-  const token = getCookie("accessToken");
-  const headers = {
-    "Content-Type": "application/json",
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
-
   const [response, projects] = await Promise.all([
-    fetch("/api/lecturer/presentation-schedule", {
+    apiFetch("/api/lecturer/presentation-schedule", {
       method: "GET",
-      headers,
     }),
     fetchTugasBesarDosen(),
   ]);
@@ -81,9 +68,9 @@ export async function fetchPresentasiTerjadwalDosen(): Promise<PresentasiTerjadw
 
   const groupsByProject = await Promise.all(
     projects.map(async (project) => {
-      const groupsResponse = await fetch(
+      const groupsResponse = await apiFetch(
         `/api/projects/${project.id}/groups`,
-        { method: "GET", headers },
+        { method: "GET" },
       );
       const groupsData = await groupsResponse.json();
 
@@ -126,14 +113,8 @@ export async function fetchPresentasiTerjadwalDosen(): Promise<PresentasiTerjadw
 }
 
 export async function fetchJadwal(): Promise<CardJadwal[]> {
-  const token = getCookie("accessToken");
-
-  const response = await fetch("/api/lecturer/teaching-schedule", {
+  const response = await apiFetch("/api/lecturer/teaching-schedule", {
     method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
   });
 
   const data = await response.json();
@@ -156,14 +137,8 @@ export async function fetchJadwal(): Promise<CardJadwal[]> {
 }
 
 export async function fetchJadwalUjian(): Promise<JadwalUjianResponse[]> {
-  const token = getCookie("accessToken");
-
-  const response = await fetch("/api/lecturer/exam-schedule", {
+  const response = await apiFetch("/api/lecturer/exam-schedule", {
     method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
   });
 
   const data = await response.json();
@@ -177,14 +152,8 @@ export async function fetchJadwalUjian(): Promise<JadwalUjianResponse[]> {
 }
 
 export async function fetchReplacementLecturers(): Promise<DosenPengawasPenggantiOption[]> {
-  const token = getCookie("accessToken");
-
-  const response = await fetch("/api/lecturer/", {
+  const response = await apiFetch("/api/lecturer/", {
     method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
   });
 
   const data = await response.json();
@@ -203,14 +172,8 @@ export async function fetchReplacementLecturers(): Promise<DosenPengawasPenggant
 export async function submitExamSupervisorRequest(
   payload: SubmitPengajuanGantiPengawas,
 ): Promise<void> {
-  const token = getCookie("accessToken");
-
-  const response = await fetch("/api/lecturer/exam-schedule", {
+  const response = await apiFetch("/api/lecturer/exam-schedule", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
     body: JSON.stringify(payload),
   });
 

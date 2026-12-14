@@ -2,7 +2,7 @@ import {
   KalenderTubes,
   type ModalJadwal,
 } from "@/components/calendar/KalenderTubes.tsx";
-import { addDays, addWeeks, startOfWeek } from "date-fns";
+import { addDays, addWeeks, format, startOfWeek } from "date-fns";
 import { useCallback, useState } from "react";
 import { useParams, useSearchParams } from "react-router";
 import {
@@ -139,8 +139,19 @@ export default function JadwalKelompok() {
   }
 
   function openScheduleDialog(slot: ModalJadwal) {
+    const dayIndex = [
+      "Senin",
+      "Selasa",
+      "Rabu",
+      "Kamis",
+      "Jumat",
+      "Sabtu",
+    ].indexOf(slot.day);
+    const defaultDate =
+      dayIndex >= 0 ? format(addDays(weekStart, dayIndex), "yyyy-MM-dd") : "";
+
     setSelectedSlot(slot);
-    setSelectedDate("");
+    setSelectedDate(defaultDate);
     setStartTime(slot.startTime);
     setEndTime(addOneHour(slot.startTime));
     setRoom("");
@@ -187,12 +198,12 @@ export default function JadwalKelompok() {
           <div className="flex flex-wrap items-center gap-6">
             <div className="flex items-center gap-2">
               <div className="h-3 w-3 shrink-0 rounded-sm border border-gray-300 bg-white" />
-              <span className="text-sm text-500">Tidak ada bentrok jadwal</span>
+              <span className="text-sm text-slate-500">Tidak ada bentrok jadwal</span>
             </div>
 
             <div className="flex items-center gap-2">
               <div className="h-3 w-3 shrink-0 rounded-sm border border-[#FDE68A] bg-[#FFFBEB]" />
-              <span className="text-sm text-500">Terdapat bentrok jadwal</span>
+              <span className="text-sm text-slate-500">Terdapat bentrok jadwal</span>
             </div>
           </div>
 

@@ -108,7 +108,10 @@ export default function JadwalUjian() {
 
   const keyword = searchQuery.toLowerCase();
   const jadwalBelumApprove = dataJadwalUjian.filter(
-    (jadwal) => getStatusLaporan(jadwal) !== "Approve",
+    (jadwal) => getStatusLaporan(jadwal) !== "Approved",
+  );
+  const jadwalDapatDiajukan = jadwalBelumApprove.filter(
+    (jadwal) => getStatusLaporan(jadwal) !== null,
   );
   const filteredJadwal = jadwalBelumApprove.filter(
     (jadwal) =>
@@ -552,15 +555,21 @@ export default function JadwalUjian() {
                 </SelectTrigger>
 
                 <SelectContent>
-                  {jadwalBelumApprove.map((jadwal) => (
-                    <SelectItem
-                      key={jadwal.id_jadwalUjian}
-                      value={String(jadwal.id_jadwalUjian)}
-                    >
-                      {jadwal.matakuliah.nama_mk} -{" "}
-                      {formatTanggal(jadwal.tanggal)}
+                  {jadwalDapatDiajukan.length > 0 ? (
+                    jadwalDapatDiajukan.map((jadwal) => (
+                      <SelectItem
+                        key={jadwal.id_jadwalUjian}
+                        value={String(jadwal.id_jadwalUjian)}
+                      >
+                        {jadwal.matakuliah.nama_mk} -{" "}
+                        {formatTanggal(jadwal.tanggal)}
+                      </SelectItem>
+                    ))
+                  ) : (
+                    <SelectItem value="__empty__" disabled>
+                      Tidak ada jadwal ujian yang dapat diajukan
                     </SelectItem>
-                  ))}
+                  )}
                 </SelectContent>
               </Select>
             </div>

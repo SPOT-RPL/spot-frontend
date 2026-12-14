@@ -140,16 +140,6 @@ export function LoginForm({
                   <ArrowRight size={15} />
                 </Button>
               </Field>
-
-              <p className="text-center text-xs sm:text-[13px] font-bold text-[#123456]">
-                Kendala login?{" "}
-                <button
-                  type="button"
-                  className="font-bold text-[#F2B72D] hover:underline"
-                >
-                  Hubungi Admin
-                </button>
-              </p>
             </FieldGroup>
           </form>
         </CardContent>

@@ -105,7 +105,7 @@ export function Kalender({fetchSchedules}:KalenderProps){
                                     const duplicateIndex = startTimeCount[schedule.startTime] ?? 0;
                                     startTimeCount[schedule.startTime] = duplicateIndex + 1;
                                     const top = timeToPixels(schedule.startTime) + duplicateIndex * 56;
-                                    const heightCard=timeToPixels(schedule.endTime)-timeToPixels(schedule.startTime) + rowHeight;
+                                    const heightCard = Math.max(40, timeToPixels(schedule.endTime) - timeToPixels(schedule.startTime));
                                     return (
                                         <div key={i}
                                              className="absolute left-1 right-1 z-10 flex flex-col justify-center gap-1 bg-white border-2 border-[#E5E7EB] rounded-xl p-3 hover:shadow-md transition overflow-hidden"
